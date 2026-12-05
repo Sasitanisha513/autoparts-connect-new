@@ -92,6 +92,7 @@ const fetchDashboard = async () => {
     );
 
     setActivities(activityRes.data);
+    console.log("Recent Activities Data:", activityRes.data);
 const chartRes = await axios.get(
   "http://localhost:5000/api/admin/monthly-orders"
 );
@@ -102,7 +103,7 @@ setChartData({
     {
       label: "Orders",
       data: chartRes.data.data,
-      backgroundColor: "#f9a61a",
+      backgroundColor: "#eea21f",
       borderRadius: 8,
     },
   ],
@@ -254,11 +255,10 @@ setChartData({
 
       <td>
 
-        <span className={`status ${item.status}`}>
-
-         {item.status.charAt(0).toUpperCase() + item.status.slice(1)}
-
-        </span>
+        <span className={`status ${String(item.status || "pending").toLowerCase().trim()}`}>
+  {String(item.status || "pending").charAt(0).toUpperCase() +
+    String(item.status || "pending").slice(1).toLowerCase()}
+</span>
 
       </td>
 

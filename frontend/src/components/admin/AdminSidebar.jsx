@@ -20,6 +20,7 @@ import {
   FaNewspaper,
   FaPowerOff,
   FaHome,
+  FaStar,
 } from "react-icons/fa";
 
 function AdminSidebar() {
@@ -198,35 +199,29 @@ function AdminSidebar() {
           </li>
 
 
-          <li>
+          {/* REPORTS */}
+<li>
+  <Link to="/admin/reports">
+    <FaChartBar />
+    Reports
+  </Link>
+</li>
 
-            <Link
-              to="/admin/reports"
-            >
+{/* CUSTOMER REVIEWS */}
+<li>
+  <Link to="/admin/reviews">
+    <FaStar />
+    Customer Reviews
+  </Link>
+</li>
 
-              <FaChartBar />
-
-              Reports
-
-            </Link>
-
-          </li>
-
-
-          <li>
-
-            <Link
-              to="/"
-            >
-
-              <FaHome />
-
-              Main Website
-
-            </Link>
-
-          </li>
-
+{/* MAIN WEBSITE */}
+<li>
+  <Link to="/">
+    <FaHome />
+    Main Website
+  </Link>
+</li>
 
         </ul>
 

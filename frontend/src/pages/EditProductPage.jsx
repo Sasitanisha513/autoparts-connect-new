@@ -134,12 +134,16 @@ function EditProductPage() {
 
       try {
 
-        const response =
-          await axios.get(
+        const token = localStorage.getItem("token");
 
-            `http://localhost:5000/api/parts/${id}`
-
-          );
+const response = await axios.get(
+  `http://localhost:5000/api/parts/${id}`,
+  {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  }
+);
 
 
         const product =
@@ -489,15 +493,18 @@ function EditProductPage() {
 
       }
 
+const token = localStorage.getItem("token");
 
-      await axios.put(
-
-        `http://localhost:5000/api/parts/${id}`,
-
-        productData
-
-      );
-
+await axios.put(
+  `http://localhost:5000/api/parts/${id}`,
+  productData,
+  {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "multipart/form-data",
+    },
+  }
+);
 
       showMessage(
 

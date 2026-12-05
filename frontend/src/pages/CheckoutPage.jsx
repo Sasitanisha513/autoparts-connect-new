@@ -98,6 +98,7 @@ const CheckoutPage = () => {
     updateCart(updatedItems);
   };
 
+ 
   // PLACE ORDER
   const handlePlaceOrder = async () => {
     // CHECK REQUIRED BILLING DETAILS
@@ -108,15 +109,12 @@ const CheckoutPage = () => {
       !formData.number.trim() ||
       !formData.email.trim()
     ) {
-      toast.error(
-        "Please complete all required billing information."
-      );
+      toast.error("Please complete all required billing information.");
       return;
     }
 
     // VALIDATE EMAIL
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(formData.email.trim())) {
       toast.error("Please enter a valid email address.");
       return;
@@ -130,25 +128,21 @@ const CheckoutPage = () => {
 
     // CHECK TERMS
     if (!agreed) {
-      toast.error(
-        "Please accept the Terms & Conditions."
-      );
+      toast.error("Please accept the Terms & Conditions.");
       return;
     }
 
     try {
+      const token = localStorage.getItem("token");
+
       const orderData = {
-        customerId: localStorage.getItem("userId"),
-
         customerName: `${formData.firstName.trim()} ${formData.lastName.trim()}`,
-
         customerEmail: formData.email.trim().toLowerCase(),
-
         customerPhone: formData.number.trim(),
-
         address: formData.address.trim(),
 
         items: items.map((item) => ({
+          productId: item._id,
           partName: item.name,
           price: Number(item.price),
           quantity: Number(item.quantity),
@@ -156,7 +150,6 @@ const CheckoutPage = () => {
 
         paymentMethod,
         shippingFee,
-        totalAmount: subtotal,
         notes: formData.notes.trim(),
       };
 
@@ -165,8 +158,11 @@ const CheckoutPage = () => {
         {
           method: "POST",
           headers: {
-            "Content-Type": "application/json",
-          },
+  "Content-Type": "application/json",
+  ...(token && {
+    Authorization: `Bearer ${token}`,
+  }),
+},
           body: JSON.stringify(orderData),
         }
       );
@@ -175,32 +171,58 @@ const CheckoutPage = () => {
 
       if (!response.ok) {
         throw new Error(
-          data.error || "Order could not be placed."
+          data.message || data.error || "Order could not be placed."
         );
       }
+      // SAVE GUEST CUSTOMER ORDERS
+if (!token) {
+  const guestOrders = JSON.parse(
+    localStorage.getItem("guestOrders") || "[]"
+  );
 
-      // CLEAR CART AFTER SUCCESS
-      localStorage.removeItem("cart");
-      setItems([]);
+  const updatedGuestOrders = [
+    data.order,
+    ...guestOrders.filter(
+      (order) => order._id !== data.order._id
+    ),
+  ];
 
-      toast.success("Your order has been placed successfully!");
+  localStorage.setItem(
+    "guestOrders",
+    JSON.stringify(updatedGuestOrders)
+  );
+}
 
-      navigate("/order-success", {
-        state: {
-          orderId: data.order?._id,
-          total: subtotal,
-          paymentMethod,
-        },
-      });
+    // CLEAR CART AFTER ORDER CREATION
+
+localStorage.removeItem("cart");
+setItems([]);
+
+if (paymentMethod === "payhere") {
+  // Redirect to demo online payment page
+  navigate("/demo-payment", {
+    state: {
+      order: data.order,
+    },
+  });
+} else {
+  // COD and Pay at Pickup
+  toast.success("Your order has been placed successfully!");
+
+  navigate("/order-success", {
+    state: {
+      order: data.order,
+    },
+  });
+}
     } catch (error) {
       console.error("Order error:", error);
-
       toast.error(
-        error.message ||
-          "Unable to place your order. Please try again later."
+        error.message || "Unable to place your order. Please try again later."
       );
     }
   };
+
 
   // IMAGE URL
   const getImageUrl = (image) => {

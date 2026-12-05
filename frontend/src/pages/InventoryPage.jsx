@@ -105,42 +105,53 @@ function InventoryPage() {
   };
 
 
-  // ==========================
-  // GET PRODUCTS
-  // ==========================
+  
+// ==========================
+// GET VENDOR PRODUCTS
+// ==========================
 
-  const getProducts = async () => {
+const getProducts = async () => {
+  try {
+    const token = localStorage.getItem("token");
 
-    try {
-
-      const response =
-        await axios.get(
-
-          "http://localhost:5000/api/parts"
-
-        );
-
-
-      setInventory(
-
-        response.data
-
+    if (!token) {
+      showMessage(
+        "Please login again to access your inventory.",
+        "error"
       );
-
-
-    } catch (error) {
-
-      console.log(
-
-        "Products loading error:",
-
-        error
-
-      );
-
+      navigate("/login");
+      return;
     }
 
-  };
+    const response = await axios.get(
+      "http://localhost:5000/api/parts/my-products",
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    setInventory(response.data);
+
+  } catch (error) {
+    console.log("Products loading error:", error);
+
+    if (error.response?.status === 401) {
+      showMessage(
+        "Your session has expired. Please login again.",
+        "error"
+      );
+      navigate("/login");
+    } else {
+      showMessage(
+        "Unable to load your products.",
+        "error"
+      );
+    }
+  }
+};
+
 
 
   useEffect(() => {
@@ -205,11 +216,16 @@ function InventoryPage() {
 
     try {
 
-      await axios.delete(
+     const token = localStorage.getItem("token");
 
-        `http://localhost:5000/api/parts/${selectedProduct._id}`
-
-      );
+await axios.delete(
+  `http://localhost:5000/api/parts/${selectedProduct._id}`,
+  {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  }
+);
 
 
       // Remove product from table
@@ -878,14 +894,10 @@ function InventoryPage() {
                                 <button
 
                                   onClick={() =>
-
-                                    navigate(
-
-                                      `/part-details/${item._id}`
-
-                                    )
-
-                                  }
+  navigate(
+    `/part-details/${item._id}?from=vendor-inventory`
+  )
+}
 
                                 >
 

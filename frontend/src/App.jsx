@@ -18,6 +18,7 @@ import AboutPage from "./pages/AboutPage";
 import ContactPage from "./pages/ContactPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import VendorReportsPage from "./pages/VendorReportsPage";
+import VendorReviewsPage from "./pages/VendorReviewsPage";
 
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import ManageVendors from "./pages/admin/ManageVendors";
@@ -27,6 +28,7 @@ import ManageUsers from "./pages/admin/ManageUsers";
 import ManageBlogs from "./pages/admin/ManageBlogs";
 import ManageOrders from "./pages/admin/ManageOrders";
 import Reports from "./pages/admin/Reports";
+import AdminReviewsPage from "./pages/admin/AdminReviewsPage";
 
 import SupplierDashboard from "./pages/SupplierDashboard";
 import InventoryPage from "./pages/InventoryPage";
@@ -39,7 +41,7 @@ import OrderSuccessPage from "./pages/OrderSuccessPage";
 
 import AccessibilityWidget from "./components/AccessibilityWidget";
 import Chatbot from "./components/Chatbot";
-
+import DemoPaymentPage from "./pages/DemoPaymentPage";
 import { LanguageProvider } from "./context/LanguageContext";
 
 
@@ -145,7 +147,10 @@ function App() {
           path="/vendor-reports"
           element={<VendorReportsPage />}
         />
-
+<Route
+  path="/vendor-reviews"
+  element={<VendorReviewsPage />}
+/>
         <Route
           path="/profile"
           element={<ProfilePage />}
@@ -165,7 +170,10 @@ function App() {
           path="/vendor-login"
           element={<VendorLoginPage />}
         />
-
+<Route
+  path="/admin/reviews"
+  element={<AdminReviewsPage />}
+/>
 
         {/* ==========================
             OTHER PAGES
@@ -255,6 +263,10 @@ function App() {
           path="/order-success"
           element={<OrderSuccessPage />}
         />
+        <Route
+  path="/demo-payment"
+  element={<DemoPaymentPage />}
+/>
 
       </Routes>
 

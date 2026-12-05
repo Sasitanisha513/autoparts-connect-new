@@ -266,22 +266,33 @@ function AddProductPage() {
       );
 
 
-      // Send product and image
-      // to the backend
+      // Get logged-in user's token
+const token = localStorage.getItem("token");
 
-      await axios.post(
+if (!token) {
+  showMessage(
+    "Please log in again to add a product.",
+    "error"
+  );
+  return;
+}
 
-        "http://localhost:5000/api/parts/add",
+// Send product and image to backend
+await axios.post(
+  "http://localhost:5000/api/parts/add",
+  productData,
+  {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "multipart/form-data",
+    },
+  }
+);
 
-        productData
-
-      );
-
-
-      showMessage(
-        "Product and image saved successfully.",
-        "success"
-      );
+showMessage(
+  "Product and image saved successfully.",
+  "success"
+);
 
 
       // Go to inventory after

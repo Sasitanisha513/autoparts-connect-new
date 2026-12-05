@@ -1,0 +1,316 @@
+
+/* ================================
+   PAYMENT PAGE
+================================ */
+
+.demo-payment-page {
+  min-height: 85vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 55px 25px;
+  background: #f3f5fa;
+  box-sizing: border-box;
+}
+
+/* ================================
+   PAYMENT CARD
+================================ */
+
+.demo-payment-card {
+  width: 100%;
+  max-width: 680px;
+  padding: 42px 50px;
+  background: #ffffff;
+  border-radius: 20px;
+  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.09);
+  text-align: center;
+  box-sizing: border-box;
+}
+
+/* ================================
+   HEADER
+================================ */
+
+.demo-payment-icon {
+  width: 70px;
+  height: 70px;
+  margin: 0 auto 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #eef3ff;
+  border-radius: 50%;
+  font-size: 30px;
+}
+
+.demo-payment-card h1 {
+  color: #14213d;
+  font-size: 30px;
+  font-weight: 700;
+  margin: 0 0 9px;
+}
+
+.demo-payment-subtitle {
+  color: #7b8494;
+  font-size: 14px;
+  margin-bottom: 30px;
+}
+
+/* ================================
+   TOTAL AMOUNT
+================================ */
+
+.demo-payment-amount {
+  background: #f1f5fb;
+  padding: 23px;
+  border-radius: 14px;
+  margin-bottom: 25px;
+  border: 1px solid #e8edf5;
+}
+
+.demo-payment-amount span {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.demo-payment-amount h2 {
+  color: #172554;
+  font-size: 30px;
+  font-weight: 700;
+  margin-top: 9px;
+}
+
+/* ================================
+   ORDER DETAILS
+================================ */
+
+.demo-payment-details {
+  text-align: left;
+  padding: 18px 0;
+  border-top: 1px solid #e5eaf1;
+  border-bottom: 1px solid #e5eaf1;
+  margin-bottom: 22px;
+}
+
+.demo-payment-details p {
+  font-size: 14px;
+  color: #526071;
+  margin: 11px 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.demo-payment-details strong {
+  color: #26364b;
+  font-weight: 650;
+}
+
+
+/* ================================
+   CARD PAYMENT FORM
+================================ */
+
+.demo-card-form {
+  width: 100%;
+  text-align: left;
+  margin-top: 25px;
+}
+
+.demo-card-form h3 {
+  color: #172554;
+  font-size: 21px;
+  font-weight: 700;
+  margin-bottom: 23px;
+}
+
+.demo-card-form label {
+  display: block;
+  color: #334155;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 9px;
+}
+
+.demo-card-form input {
+  display: block;
+  width: 100%;
+  height: 52px;
+  padding: 0 16px;
+  margin-bottom: 21px;
+  border: 1px solid #dce3ed;
+  border-radius: 9px;
+  outline: none;
+  background: #ffffff;
+  color: #172554;
+  font-size: 14px;
+  box-sizing: border-box;
+  transition: all 0.25s ease;
+}
+
+.demo-card-form input:hover {
+  border-color: #b7c3d4;
+}
+
+.demo-card-form input:focus {
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.13);
+}
+
+.demo-card-form input::placeholder {
+  color: #a0a9b7;
+}
+
+/* Expiry and CVV */
+
+.demo-card-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.demo-card-row input {
+  width: 100%;
+}
+
+/* ================================
+   PAY NOW BUTTON
+================================ */
+
+.demo-pay-btn {
+  display: block;
+  width: 100%;
+  padding: 16px;
+  margin-top: 12px;
+  border: none;
+  border-radius: 9px;
+  background: #f59e0b;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.18);
+}
+
+.demo-pay-btn:hover {
+  background: #e58b00;
+  transform: translateY(-2px);
+  box-shadow: 0 7px 16px rgba(245, 158, 11, 0.22);
+}
+
+.demo-pay-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ================================
+   CANCEL BUTTON
+================================ */
+
+.demo-cancel-btn {
+  display: block;
+  width: 100%;
+  padding: 14px;
+  margin-top: 13px;
+  border: 1px solid #dce3ed;
+  border-radius: 9px;
+  background: #f8fafc;
+  color: #526071;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.demo-cancel-btn:hover {
+  background: #e9eef5;
+  color: #26364b;
+}
+
+/* ================================
+   TEST CARD INFORMATION
+================================ */
+
+.demo-test-cards {
+  margin-top: 25px;
+  padding: 15px 18px;
+  background: #f8fafc;
+  border: 1px solid #e5eaf1;
+  border-radius: 10px;
+  text-align: left;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.demo-test-cards strong {
+  display: block;
+  color: #334155;
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+
+.demo-test-cards p {
+  margin: 3px 0;
+}
+
+/* ================================
+   RESPONSIVE DESIGN
+================================ */
+
+@media (max-width: 768px) {
+  .demo-payment-page {
+    padding: 35px 18px;
+  }
+
+  .demo-payment-card {
+    max-width: 600px;
+    padding: 32px 28px;
+  }
+}
+
+@media (max-width: 500px) {
+  .demo-payment-page {
+    padding: 25px 12px;
+  }
+
+  .demo-payment-card {
+    padding: 25px 19px;
+    border-radius: 15px;
+  }
+
+  .demo-payment-card h1 {
+    font-size: 25px;
+  }
+
+  .demo-payment-amount h2 {
+    font-size: 24px;
+  }
+
+  .demo-card-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .demo-card-form input {
+    height: 48px;
+  }
+}
+
+/* Secure Payment Icon - Green Background */
+.demo-payment-icon {
+  background: #85eead;
+  border-radius: 50%;
+  width: 76px;
+  height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 15px;
+}
+
+.demo-payment-icon span {
+  font-size: 30px;
+}

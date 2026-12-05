@@ -43,27 +43,13 @@ const [monthlyData, setMonthlyData] = useState({
 
 const [recentOrders, setRecentOrders] = useState([]);
 const [statusSummary, setStatusSummary] = useState([]);
-const [topParts, setTopParts] = useState([]);
 
 useEffect(() => {
   fetchDashboardData();
   fetchMonthlyOrders();
   fetchRecentOrders();
   fetchStatusSummary();
-  fetchTopSellingParts();
 }, []);
-
-const fetchTopSellingParts = async () => {
-  try {
-    const response = await axios.get(
-      "http://localhost:5000/api/orders/top-selling-parts"
-    );
-
-    setTopParts(response.data);
-  } catch (error) {
-    console.error("Error loading top selling parts:", error);
-  }
-};
 
 const fetchStatusSummary = async () => {
   try {
@@ -343,22 +329,7 @@ const exportExcel = () => {
 
   </div>
 
-  {/* Top Selling Parts */}
 
-  <div className="report-card">
-
-    <h2>Top Selling Parts</h2>
-
-    <div className="top-parts-list">
-  {topParts.map((part) => (
-    <div className="top-part-item" key={part._id}>
-      <span>{part._id}</span>
-      <strong>{part.totalSold} Sold</strong>
-    </div>
-  ))}
-</div>
-
-  </div>
 
 </div>
       </div>

@@ -120,12 +120,13 @@ const showToast = (message, type) => {
   // ==================================
 
   const openEditModal = (part) => {
-    setEditPart({
-      ...part,
-    });
+  setEditPart({
+    ...part,
+    stockQuantity: part.stock ?? 0,
+  });
 
-    setShowEditModal(true);
-  };
+  setShowEditModal(true);
+};
 
   // ==================================
   // UPDATE PRODUCT IN MONGODB
@@ -139,9 +140,9 @@ const showToast = (message, type) => {
           method: "PUT",
 
           headers: {
-            "Content-Type":
-              "application/json",
-          },
+  "Content-Type": "application/json",
+  Authorization: `Bearer ${localStorage.getItem("token")}`,
+},
 
           body: JSON.stringify({
             sku: editPart.sku,
@@ -152,8 +153,7 @@ const showToast = (message, type) => {
             supplier: editPart.supplier,
             condition: editPart.condition,
             price: editPart.price,
-            stockQuantity:
-              editPart.stockQuantity,
+            stock: Number(editPart.stockQuantity),
             description:
               editPart.description,
           }),
@@ -165,9 +165,10 @@ const showToast = (message, type) => {
 
       if (!response.ok) {
         throw new Error(
-          data.error ||
-          "Product update failed."
-        );
+  data.error ||
+  data.message ||
+  "Product update failed."
+);
       }
 
       setParts((previousParts) =>
@@ -207,47 +208,47 @@ const showToast = (message, type) => {
   // DELETE PRODUCT FROM MONGODB
   // ==================================
 
-  const deletePart = async () => {
-    try {
-      const response = await fetch(
-        `http://localhost:5000/api/parts/${deletePartId}`,
-        {
-          method: "DELETE",
-        }
-      );
 
-      const data =
-        await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          data.error ||
-          "Product deletion failed."
-        );
+const deletePart = async () => {
+  try {
+    const response = await fetch(
+      `http://localhost:5000/api/parts/${deletePartId}`,
+      {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
+        },
       }
+    );
 
-      setParts((previousParts) =>
-        previousParts.filter(
-          (part) =>
-            part._id !== deletePartId
-        )
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.error ||
+        data.message ||
+        "Product deletion failed."
       );
-
-      setShowDeleteModal(false);
-
-      setDeletePartId(null);
-
-      showToast(
-  "Product deleted successfully!",
-  "success"
-);
-    } catch (error) {
-    showToast(
-  error.message,
-  "error"
-);
     }
-  };
+
+    setParts((previousParts) =>
+      previousParts.filter(
+        (part) => part._id !== deletePartId
+      )
+    );
+
+    setShowDeleteModal(false);
+    setDeletePartId(null);
+
+    showToast(
+      "Product deleted successfully!",
+      "success"
+    );
+
+  } catch (error) {
+    showToast(error.message, "error");
+  }
+};
 
   return (
   <div className="manage-parts">
@@ -706,9 +707,9 @@ const showToast = (message, type) => {
             }
           >
 
-            <option value="Brand New">
-              Brand New
-            </option>
+            <option value="New">
+  Brand New
+</option>
 
             <option value="Used">
               Used

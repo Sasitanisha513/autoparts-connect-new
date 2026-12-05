@@ -60,6 +60,18 @@ function OrdersPage() {
   const [selectedOrder, setSelectedOrder] =
     useState(null);
 
+    // ==========================
+// UPDATE STATUS MODAL
+// ==========================
+
+const [showStatusModal, setShowStatusModal] =
+  useState(false);
+
+const [selectedStatus, setSelectedStatus] =
+  useState("");
+
+  const [selectedItemId, setSelectedItemId] = useState(null);
+
   // ==========================
   // LOADING
   // ==========================
@@ -75,31 +87,43 @@ function OrdersPage() {
   }, []);
 
   const fetchOrders = async () => {
+  try {
+    setLoading(true);
 
-    try {
+    const token = localStorage.getItem("token");
 
-      setLoading(true);
-
-      const response = await axios.get(
-        `${API_URL}/api/orders`
-      );
-
-      setOrders(response.data);
-
-    } catch (error) {
-
-      console.error(
-        "Error loading orders:",
-        error
-      );
-
-    } finally {
-
-      setLoading(false);
-
+    if (!token) {
+      setOrders([]);
+      return;
     }
 
-  };
+   const response = await axios.get(
+  `${API_URL}/api/orders/vendor-orders`,
+  {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  }
+);
+
+setOrders(response.data);
+
+console.log("Vendor Orders:", response.data);
+
+    setOrders(response.data);
+console.log("Vendor Orders:", response.data);
+  } catch (error) {
+    console.error(
+      "Error loading vendor orders:",
+      error.response?.data || error
+    );
+
+    setOrders([]);
+
+  } finally {
+    setLoading(false);
+  }
+};
 
   // ==========================
   // CLOSE MENU OUTSIDE CLICK
@@ -294,44 +318,104 @@ function OrdersPage() {
       );
 
   };
+// ==========================
+// PAYMENT METHOD LABEL
+// ==========================
 
+const getPaymentMethodLabel = (order) => {
+  const method = (order.paymentMethod || "")
+    .toLowerCase()
+    .replace(/[\s_-]/g, "");
+
+  if (method === "cod" || method === "cashondelivery") {
+    return "Cash on Delivery";
+  }
+
+  if (method === "payhere") {
+    return "Online Payment (PayHere)";
+  }
+
+  return order.paymentMethod || "N/A";
+};
+
+// ==========================
+// PAYMENT STATUS LABEL
+// ==========================
+
+const getPaymentStatusLabel = (order) => {
+  return order.paymentStatus || "Pending";
+};
+
+// ==========================
+// OPEN UPDATE STATUS MODAL
+// ==========================
+
+const handleOpenStatusModal = (order, item) => {
+  setSelectedOrder(order);
+  setSelectedItemId(item._id);
+  setSelectedStatus(item.status || "Pending");
+  setShowStatusModal(true);
+  setActiveMenu(null);
+};
+
+// ==========================
+// SAVE UPDATED STATUS
+// ==========================
+
+const handleSaveStatus = async () => {
+  if (!selectedOrder || !selectedItemId || !selectedStatus) return;
+
+  await updateOrderStatus(
+    selectedOrder._id,
+    selectedItemId,
+    selectedStatus
+  );
+};
   // ==========================
   // UPDATE STATUS
   // ==========================
+const updateOrderStatus = async (
+  orderId,
+  itemId,
+  newStatus
+) => {
+  try {
+    const token = localStorage.getItem("token");
 
-  const updateOrderStatus = async (
-    orderId,
-    newStatus
-  ) => {
+    await axios.put(
+      `${API_URL}/api/orders/${orderId}/items/${itemId}/status`,
+      {
+        status: newStatus,
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
 
-    try {
+    await fetchOrders();
 
-      await axios.put(
-        `${API_URL}/api/orders/${orderId}`,
-        {
-          status: newStatus,
-        }
-      );
+    setActiveMenu(null);
+    setShowStatusModal(false);
+    setSelectedOrder(null);
+    setSelectedItemId(null);
 
-      await fetchOrders();
+  } catch (error) {
+    console.error(
+      "Error updating product status:",
+      error.response?.data || error
+    );
 
-      setActiveMenu(null);
+    alert(
+      error.response?.data?.message ||
+      error.message ||
+      "Failed to update product status."
+    );
+  }
+};
 
-    } catch (error) {
 
-      console.error(
-        "Error updating order:",
-        error
-      );
-
-      alert(
-        error.response?.data?.error ||
-        "Failed to update order."
-      );
-
-    }
-
-  };
 
   // ==========================
   // VIEW ORDER
@@ -667,6 +751,10 @@ function OrdersPage() {
 
                         </div>
 
+                        <div className="order-payment-method">
+  {getPaymentMethodLabel(order)}
+</div>
+
                       </div>
 
 
@@ -721,68 +809,40 @@ function OrdersPage() {
                           {activeMenu ===
                             order._id && (
 
-                            <div className="order-dropdown">
+                            
+<div className="order-dropdown">
 
-                              {/* VIEW DETAILS */}
+  <button
+    type="button"
+    onClick={() => handleViewOrder(order)}
+  >
+    View Details
+  </button>
 
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleViewOrder(
-                                    order
-                                  )
-                                }
-                              >
-                                View Details
-                              </button>
-
-
-                              {/* MARK AS PICKUP */}
-
-                              {order.status !==
-                                "Ready for Pickup" &&
-                                order.status !==
-                                "Completed" &&
-                                order.status !==
-                                "Cancelled" && (
-
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    updateOrderStatus(
-                                      order._id,
-                                      "Ready for Pickup"
-                                    )
-                                  }
-                                >
-                                  Mark as Pickup
-                                </button>
-
-                              )}
+  {order.items?.map((item) => (
+  <button
+    type="button"
+    key={item._id}
+    onClick={() => {
+      setActiveMenu(null);
+      handleOpenStatusModal(order, item);
+    }}
+    disabled={["Completed", "Cancelled"].includes(item.status)}
+  >
+    Update Status - {item.partName}
+  </button>
+))}
 
 
-                              {/* MARK AS DELIVERED */}
+  <button
+    type="button"
+    onClick={() => setActiveMenu(null)}
+  >
+    Delete Order
+  </button>
 
-                              {order.status !==
-                                "Completed" &&
-                                order.status !==
-                                "Cancelled" && (
+</div>
 
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    updateOrderStatus(
-                                      order._id,
-                                      "Completed"
-                                    )
-                                  }
-                                >
-                                  Mark as Delivered
-                                </button>
-
-                              )}
-
-                            </div>
 
                           )}
 
@@ -797,27 +857,42 @@ function OrdersPage() {
                         PART INFORMATION
                     ========================== */}
 
-                    <div className="order-part-box">
+                   {/* VENDOR RELATED PRODUCTS */}
 
-                      <div className="order-part-icon">
+<div className="order-vendor-items">
 
-                        <FaBoxOpen />
+  {order.items?.map((item) => (
 
-                      </div>
+    <div className="order-part-box" key={item._id}>
 
-                      <div className="order-part-text">
+      <div className="order-part-icon">
+        <FaBoxOpen />
+      </div>
 
-                        <strong>
-                          {partDisplay.title}
-                        </strong>
+      <div className="order-part-text">
 
-                        <span>
-                          {partDisplay.subtitle}
-                        </span>
+        <strong>{item.partName}</strong>
 
-                      </div>
+        <span>
+          Quantity: {item.quantity}
+        </span>
 
-                    </div>
+        <span>
+          Unit Price: LKR {Number(item.price).toLocaleString()}
+        </span>
+
+        <span className={`order-status ${getStatusClass(item.status || "Pending")}`}>
+          {getStatusIcon(item.status || "Pending")}
+          {item.status || "Pending"}
+        </span>
+
+      </div>
+
+    </div>
+
+  ))}
+
+</div>
 
 
                     {/* ==========================
@@ -1017,30 +1092,28 @@ function OrdersPage() {
 
 
                 <p>
-
-                  <strong>
-                    Total:
-                  </strong>{" "}
-
-                  LKR{" "}
-
-                  {Number(
-                    selectedOrder.totalAmount || 0
-                  ).toLocaleString()}
-
-                </p>
-
+  <strong>Total:</strong>{" "}
+  LKR{" "}
+  {Number(
+    selectedOrder.vendorItemsTotal || 0
+  ).toLocaleString()}
+</p>
 
                 <p>
+  <strong>Payment Method:</strong>{" "}
+  {getPaymentMethodLabel(selectedOrder)}
+</p>
 
-                  <strong>
-                    Payment:
-                  </strong>{" "}
-
-                  {selectedOrder.paymentMethod ||
-                    "N/A"}
-
-                </p>
+<p>
+  <strong>Payment Status:</strong>{" "}
+  <span
+    className={`payment-status-badge ${
+      getPaymentStatusLabel(selectedOrder).toLowerCase()
+    }`}
+  >
+    {getPaymentStatusLabel(selectedOrder)}
+  </span>
+</p>
 
 
                 <p>
@@ -1079,7 +1152,82 @@ function OrdersPage() {
           </div>
 
         )}
+      {/* ==========================
+          UPDATE STATUS MODAL
+      ========================== */}
 
+      {showStatusModal && selectedOrder && (
+        <div
+          className="order-details-overlay"
+          onClick={() => {
+      setShowStatusModal(false);
+      setSelectedOrder(null);
+      setSelectedItemId(null);
+    }}
+  >
+          <div
+            className="status-update-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+           <h2>Update Product Status</h2>
+
+            <p>
+              <strong>Order:</strong>{" "}
+              {getOrderNumber(selectedOrder)}
+            </p>
+
+            <p>
+  <strong>Product:</strong>{" "}
+  {selectedOrder.items?.find(
+    (item) => item._id === selectedItemId
+  )?.partName || "N/A"}
+</p>
+
+            <select
+              value={selectedStatus}
+              onChange={(e) =>
+                setSelectedStatus(e.target.value)
+              }
+            >
+              <option value="Pending">Pending</option>
+
+              <option value="Processing">Processing</option>
+
+              <option value="Ready for Pickup">
+                Ready for Pickup
+              </option>
+
+              <option value="Completed">Completed</option>
+
+              <option value="Cancelled">Cancelled</option>
+            </select>
+
+            <div className="status-modal-buttons">
+
+              <button
+                type="button"
+                className="status-save-btn"
+                onClick={handleSaveStatus}
+              >
+                Save Changes
+              </button>
+
+              <button
+                type="button"
+                className="status-cancel-btn"
+                onClick={() => {
+  setShowStatusModal(false);
+  setSelectedOrder(null);
+  setSelectedItemId(null);
+                }}
+              >
+                Cancel
+              </button>
+
+            </div>
+          </div>
+        </div>
+      )}
     </div>
 
   );

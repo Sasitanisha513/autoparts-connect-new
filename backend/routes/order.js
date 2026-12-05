@@ -1,28 +1,301 @@
+const User = require("../models/User");
+const { sendOrderStatusEmail } = require("../utils/sendEmail");
+const mongoose = require("mongoose");
+const {
+  verifyToken,
+  verifyVendor,
+  verifyAdmin,
+} = require("../middleware/authMiddleware");
 const express = require("express");
 const router = express.Router();
 const Order = require("../models/Order");
 const Part = require("../models/Part");
+const jwt = require("jsonwebtoken");
+const notifyCustomer = async (order, status) => {
+  try {
+    await sendOrderStatusEmail(order, status);
+    console.log(`Order ${status} email sent to ${order.customerEmail}`);
+  } catch (error) {
+    console.error("Order email error:", error);
+  }
+};
 
 // ==========================
-// Place Order
+// Place Order - Login & Guest Checkout
 // ==========================
+
 router.post("/place", async (req, res) => {
   try {
-    const order = new Order(req.body);
+    let customerId = null;
+let registeredCustomer = null;
 
+    // Check whether customer is logged in
+    const authHeader = req.headers.authorization;
+
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      const token = authHeader.split(" ")[1];
+
+      try {
+        const decoded = jwt.verify(token, "autoparts_secret_key");
+
+        if (decoded.role !== "customer") {
+          return res.status(403).json({
+            message: "Only customers can place orders.",
+          });
+        }
+
+       registeredCustomer = await User.findById(decoded.id);
+       console.log("Customer ID:", registeredCustomer?._id);
+console.log("Registered Customer Name:", registeredCustomer?.name);
+console.log("Registered Customer Name:", registeredCustomer?.name);
+if (!registeredCustomer) {
+  return res.status(404).json({
+    message: "Customer account not found.",
+  });
+}
+
+customerId = registeredCustomer._id;
+
+      } catch (tokenError) {
+        return res.status(401).json({
+          message: "Your login session is invalid or expired.",
+        });
+      }
+    }
+
+    const {
+      customerName,
+      customerEmail,
+      customerPhone,
+      address,
+      items,
+      paymentMethod,
+      shippingFee,
+      notes,
+    } = req.body;
+
+    // Validate customer details
+    if (
+      !customerName?.trim() ||
+     (!registeredCustomer && !customerEmail?.trim()) ||
+      !customerPhone?.trim() ||
+      !address?.trim()
+    ) {
+      return res.status(400).json({
+        message: "Please provide all customer details.",
+      });
+    }
+
+    // Validate cart
+    if (!Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({
+        message: "Your cart is empty.",
+      });
+    }
+
+    const orderItems = [];
+    let itemsTotal = 0;
+
+    for (const item of items) {
+      if (
+        !item.productId ||
+        !mongoose.Types.ObjectId.isValid(item.productId)
+      ) {
+        return res.status(400).json({
+          message: "Invalid product ID.",
+        });
+      }
+
+      const part = await Part.findById(item.productId);
+
+      if (!part) {
+        return res.status(404).json({
+          message: `Product not found: ${item.partName || ""}`,
+        });
+      }
+
+      const quantity = Number(item.quantity);
+
+      if (!Number.isInteger(quantity) || quantity < 1) {
+        return res.status(400).json({
+          message: "Invalid product quantity.",
+        });
+      }
+
+      if (Number(part.stock) < quantity) {
+        return res.status(400).json({
+          message: `Only ${part.stock} item(s) are available for ${part.partName}.`,
+        });
+      }
+
+      if (!part.vendorId) {
+        return res.status(400).json({
+          message: `${part.partName} has not been assigned to a vendor yet.`,
+        });
+      }
+
+      const price = Number(part.price);
+
+      orderItems.push({
+        productId: part._id,
+        vendorId: part.vendorId,
+        partName: part.partName,
+        price,
+        quantity,
+      });
+
+      itemsTotal += price * quantity;
+    }
+
+    // Validate payment method
+    const validPaymentMethods = ["pickup", "cod", "payhere"];
+
+    if (!validPaymentMethods.includes(paymentMethod)) {
+      return res.status(400).json({
+        message: "Invalid payment method.",
+      });
+    }
+
+    // Validate shipping fee
+    const finalShippingFee = Number(shippingFee || 0);
+
+    if (
+      !Number.isFinite(finalShippingFee) ||
+      finalShippingFee < 0
+    ) {
+      return res.status(400).json({
+        message: "Invalid shipping fee.",
+      });
+    }
+
+   // CREATE ORDER
+const order = new Order({
+  customerId: customerId,
+
+  customerName: registeredCustomer
+    ? registeredCustomer.name
+    : customerName.trim(),
+
+  customerEmail: registeredCustomer
+    ? registeredCustomer.email
+    : customerEmail.trim().toLowerCase(),
+
+  customerPhone: customerPhone.trim(),
+  address: address.trim(),
+
+  items: orderItems,
+
+  paymentMethod,
+
+  // PAYMENT STATUS
+  paymentStatus:
+    paymentMethod === "payhere"
+      ? "Pending"
+      : "Not Required",
+
+  paymentReference: "",
+
+  shippingFee: finalShippingFee,
+  totalAmount: itemsTotal + finalShippingFee,
+  notes,
+});
     await order.save();
 
-    res.status(201).json({
+if (paymentMethod !== "payhere") {
+  await notifyCustomer(order, "Pending");
+}
+
+res.status(201).json({
       message: "Order placed successfully",
-      order
+      order,
     });
 
   } catch (error) {
+    console.error("Place order error:", error);
+
     res.status(500).json({
-      error: error.message
+      message: "Failed to place order.",
+      error: error.message,
     });
   }
 });
+
+// ==========================
+// View Logged-in Customer Orders
+// ==========================
+
+router.get("/my-orders", verifyToken, async (req, res) => {
+  try {
+    if (req.user.role !== "customer") {
+      return res.status(403).json({
+        message: "Only customers can view their orders.",
+      });
+    }
+
+    const orders = await Order.find({
+      customerId: req.user.id,
+    }).sort({ createdAt: -1 });
+
+    res.status(200).json(orders);
+
+  } catch (error) {
+    res.status(500).json({
+      message: "Failed to load your orders.",
+      error: error.message,
+    });
+  }
+});
+
+// ==========================
+// View Vendor Orders
+// ==========================
+
+router.get(
+  "/vendor-orders",
+  verifyToken,
+  verifyVendor,
+  async (req, res) => {
+    try {
+      const vendorId = new mongoose.Types.ObjectId(req.user.id);
+
+      // Find orders containing this vendor's products
+      const orders = await Order.find({
+        "items.vendorId": vendorId,
+      }).sort({ createdAt: -1 });
+
+      // Show only this vendor's products inside each order
+      const vendorOrders = orders.map((order) => {
+  const orderObject = order.toObject();
+
+  const vendorItems = orderObject.items.filter(
+    (item) =>
+      item.vendorId?.toString() === vendorId.toString()
+  );
+
+  const vendorItemsTotal = vendorItems.reduce(
+    (total, item) =>
+      total + Number(item.price) * Number(item.quantity),
+    0
+  );
+
+  orderObject.items = vendorItems;
+  orderObject.vendorItemsTotal = vendorItemsTotal;
+
+  return orderObject;
+});
+
+      return res.status(200).json(vendorOrders);
+
+    } catch (error) {
+      console.error("Vendor orders error:", error);
+
+      return res.status(500).json({
+        message: "Failed to load vendor orders.",
+        error: error.message,
+      });
+    }
+  }
+);
 
 // ==========================
 // View All Orders
@@ -85,102 +358,315 @@ router.get("/status-summary", async (req, res) => {
   }
 });
 // ==========================
-// Monthly Top Selling Parts
+// Vendor Monthly Top Selling Parts
 // ==========================
 
-router.get("/top-selling-parts", async (req, res) => {
+router.get(
+  "/top-selling-parts",
+  verifyToken,
+  verifyVendor,
+  async (req, res) => {
+    try {
+      const vendorId = new mongoose.Types.ObjectId(req.user.id);
 
-  try {
+      const month = Number(req.query.month);
+      const year = Number(req.query.year) || new Date().getFullYear();
 
-    const month = Number(req.query.month);
+      const match = {
+        "items.vendorId": vendorId,
+        status: "Completed",
+        $expr: {
+          $and: [
+            { $eq: [{ $month: "$createdAt" }, month] },
+            { $eq: [{ $year: "$createdAt" }, year] },
+          ],
+        },
+      };
 
-   let match = {
-  status: "Completed",
-};
-
-if (month) {
-
-  match = {
-    status: "Completed",
-
-    $expr: {
-      $eq: [
-        { $month: "$createdAt" },
-        month,
-      ],
-    },
-  };
-
-}
-
-    const topParts = await Order.aggregate([
-
-      {
-
-        $match: match,
-
-      },
-
-      {
-
-        $unwind: "$items",
-
-      },
-
-      {
-
-        $group: {
-
-          _id: "$items.partName",
-
-          totalSold: {
-
-            $sum: "$items.quantity",
-
+      const topParts = await Order.aggregate([
+        { $match: match },
+        { $unwind: "$items" },
+        {
+          $match: {
+            "items.vendorId": vendorId,
           },
-
         },
-
-      },
-
-      {
-
-        $sort: {
-
-          totalSold: -1,
-
+        {
+          $group: {
+            _id: "$items.partName",
+            totalSold: { $sum: "$items.quantity" },
+          },
         },
+        { $sort: { totalSold: -1 } },
+        { $limit: 5 },
+      ]);
 
-      },
+      res.status(200).json(topParts);
 
-      {
+    } catch (error) {
+      console.error("Vendor top selling parts error:", error);
 
-        $limit: 5,
+      res.status(500).json({
+        message: "Failed to load top selling parts.",
+        error: error.message,
+      });
+    }
+  }
+);
+// ==========================
+// Demo Online Payment Simulation
+// ==========================
 
-      },
+router.post("/:id/demo-payment", async (req, res) => {
+  try {
+    const { result } = req.body;
 
-    ]);
+    const order = await Order.findById(req.params.id);
 
-    res.json(topParts);
+    if (!order) {
+      return res.status(404).json({
+        message: "Order not found.",
+      });
+    }
 
-  } catch (error) {
+    if (order.paymentMethod !== "payhere") {
+      return res.status(400).json({
+        message: "This order does not use online payment.",
+      });
+    }
 
-    res.status(500).json({
+    if (order.paymentStatus !== "Pending") {
+      return res.status(400).json({
+        message: "This payment is not pending.",
+      });
+    }
 
-      error: error.message,
+    const validResults = [
+      "success",
+      "failed",
+      "cancelled",
+    ];
 
+    if (!validResults.includes(result)) {
+      return res.status(400).json({
+        message: "Invalid payment result.",
+      });
+    }
+
+    if (result === "success") {
+      order.paymentStatus = "Paid";
+      order.paymentReference = `DEMO-${Date.now()}`;
+    }
+
+    if (result === "failed") {
+      order.paymentStatus = "Failed";
+      order.paymentReference = "";
+    }
+
+    if (result === "cancelled") {
+      order.paymentStatus = "Cancelled";
+      order.paymentReference = "";
+    }
+
+    await order.save();
+
+    if (result === "success") {
+      await notifyCustomer(order, "Pending");
+    }
+
+    return res.status(200).json({
+      message: "Demo payment processed successfully.",
+      order,
     });
 
-  }
+  } catch (error) {
+    console.error("Demo payment error:", error);
 
+    return res.status(500).json({
+      message: "Failed to process demo payment.",
+      error: error.message,
+    });
+  }
 });
+
+
+// =====================================
+// Update Individual Product Order Status
+// =====================================
+
+router.put(
+  "/:id/items/:itemId/status",
+  verifyToken,
+  async (req, res) => {
+    try {
+      const { id, itemId } = req.params;
+      const { status: newStatus } = req.body;
+
+      // Check valid IDs
+      if (
+        !mongoose.Types.ObjectId.isValid(id) ||
+        !mongoose.Types.ObjectId.isValid(itemId)
+      ) {
+        return res.status(400).json({
+          message: "Invalid order or product item ID.",
+        });
+      }
+
+      // Only Admin and Vendor can update
+      if (!["admin", "vendor"].includes(req.user.role)) {
+        return res.status(403).json({
+          message: "You are not allowed to update order items.",
+        });
+      }
+
+      const validStatuses = [
+        "Pending",
+        "Processing",
+        "Ready for Pickup",
+        "Completed",
+        "Cancelled",
+      ];
+
+      if (!validStatuses.includes(newStatus)) {
+        return res.status(400).json({
+          message: "Invalid product status.",
+        });
+      }
+
+      // Find order
+      const order = await Order.findById(id);
+
+      if (!order) {
+        return res.status(404).json({
+          message: "Order not found.",
+        });
+      }
+
+      // Find the selected product inside the order
+      const orderItem = order.items.id(itemId);
+
+      if (!orderItem) {
+        return res.status(404).json({
+          message: "Product item not found in this order.",
+        });
+      }
+
+      // Vendor can update only their own product
+      if (
+        req.user.role === "vendor" &&
+        orderItem.vendorId?.toString() !== req.user.id.toString()
+      ) {
+        return res.status(403).json({
+          message: "You can only update your own products.",
+        });
+      }
+
+      // Do not change a completed or cancelled item
+      if (
+        ["Completed", "Cancelled"].includes(orderItem.status) &&
+        orderItem.status !== newStatus
+      ) {
+        return res.status(400).json({
+          message: "Completed or cancelled items cannot be changed.",
+        });
+      }
+
+      // Check PayHere payment before completing
+      if (
+        newStatus === "Completed" &&
+        order.paymentMethod === "payhere" &&
+        order.paymentStatus !== "Paid"
+      ) {
+        return res.status(400).json({
+          message: "Online payment must be completed before completing this product.",
+        });
+      }
+
+      // Deduct stock only for this product
+      if (
+        newStatus === "Completed" &&
+        !orderItem.stockDeducted
+      ) {
+        const part = await Part.findById(orderItem.productId);
+
+        if (!part) {
+          return res.status(404).json({
+            message: "Product not found in inventory.",
+          });
+        }
+
+        if (Number(part.stock) < Number(orderItem.quantity)) {
+          return res.status(400).json({
+            message: `Insufficient stock for ${part.partName}. Available stock: ${part.stock}`,
+          });
+        }
+
+        part.stock =
+          Number(part.stock) - Number(orderItem.quantity);
+
+        part.availability = part.stock > 0;
+
+        await part.save();
+
+        orderItem.stockDeducted = true;
+      }
+
+      const oldStatus = orderItem.status;
+
+      // Update only selected product status
+      orderItem.status = newStatus;
+
+      // Calculate overall order status
+      const itemStatuses = order.items.map((item) => item.status);
+
+      if (itemStatuses.every((s) => s === "Completed")) {
+        order.status = "Completed";
+      } else if (itemStatuses.every((s) => s === "Cancelled")) {
+        order.status = "Cancelled";
+      } else if (itemStatuses.some((s) => s === "Ready for Pickup")) {
+        order.status = "Ready for Pickup";
+      } else if (
+        itemStatuses.some((s) =>
+          ["Processing", "Completed"].includes(s)
+        )
+      ) {
+        order.status = "Processing";
+      } else {
+        order.status = "Pending";
+      }
+
+      await order.save();
+
+      // Notify customer when the product status changes
+      if (oldStatus !== newStatus) {
+        await notifyCustomer(order, newStatus);
+      }
+
+      return res.status(200).json({
+        message: "Product status updated successfully.",
+        order,
+      });
+
+    } catch (error) {
+      console.error("Individual product status update error:", error);
+
+      return res.status(500).json({
+        message: "Failed to update product status.",
+        error: error.message,
+      });
+    }
+  }
+);
+
+
+
 
 // ==========================
 // Update Order Status
 // ==========================
+
 router.put("/:id", async (req, res) => {
   try {
-
     const existingOrder = await Order.findById(req.params.id);
 
     if (!existingOrder) {
@@ -192,50 +678,127 @@ router.put("/:id", async (req, res) => {
     const oldStatus = existingOrder.status;
     const newStatus = req.body.status;
 
-    existingOrder.status = newStatus;
-    await existingOrder.save();
+    const validStatuses = [
+      "Pending",
+      "Processing",
+      "Ready for Pickup",
+      "Completed",
+      "Cancelled",
+    ];
 
-    if (
-      oldStatus !== "Completed" &&
-      newStatus === "Completed"
-    ) {
-
-      for (const item of existingOrder.items) {
-
-        const part = await Part.findOne({
-          partName: item.partName,
-        });
-
-        if (part) {
-
-          part.stock = Math.max(
-            part.stock - item.quantity,
-            0
-          );
-
-          part.availability = part.stock > 0;
-
-          await part.save();
-
-        }
-
-      }
-
+    if (!validStatuses.includes(newStatus)) {
+      return res.status(400).json({
+        message: "Invalid order status.",
+      });
     }
 
-    res.status(200).json({
+    // Check online payment before completing the order
+    if (
+      newStatus === "Completed" &&
+      existingOrder.paymentMethod === "payhere" &&
+      existingOrder.paymentStatus !== "Paid"
+    ) {
+      return res.status(400).json({
+        message: "Online payment must be completed before completing this order.",
+      });
+    }
+
+    // Deduct stock only for items that have not been deducted before
+    if (newStatus === "Completed") {
+
+      const itemsToDeduct = existingOrder.stockDeducted
+        ? []
+        : existingOrder.items.filter(
+            (item) => !item.stockDeducted
+          );
+
+      // Group quantities by product ID
+      const productQuantities = new Map();
+
+      for (const item of itemsToDeduct) {
+        const productId = item.productId.toString();
+
+        const currentQuantity =
+          productQuantities.get(productId) || 0;
+
+        productQuantities.set(
+          productId,
+          currentQuantity + Number(item.quantity)
+        );
+      }
+
+      // Check all required stock before deduction
+      const partsToUpdate = [];
+
+      for (const [productId, quantity] of productQuantities) {
+        const part = await Part.findById(productId);
+
+        if (!part) {
+          return res.status(404).json({
+            message: "A product in this order could not be found.",
+          });
+        }
+
+        if (Number(part.stock) < quantity) {
+          return res.status(400).json({
+            message: `Insufficient stock for ${part.partName}. Available stock: ${part.stock}`,
+          });
+        }
+
+        partsToUpdate.push({
+          part,
+          quantity,
+        });
+      }
+
+      // Deduct stock
+      for (const item of partsToUpdate) {
+        item.part.stock =
+          Number(item.part.stock) - item.quantity;
+
+        item.part.availability = item.part.stock > 0;
+
+        await item.part.save();
+      }
+
+      // Mark each deducted item
+      for (const item of itemsToDeduct) {
+        item.stockDeducted = true;
+      }
+
+      // Keep order-level stock status synchronized
+      existingOrder.stockDeducted =
+        existingOrder.items.length > 0 &&
+        existingOrder.items.every(
+          (item) => item.stockDeducted === true
+        );
+    }
+
+    // Update overall order status
+    existingOrder.status = newStatus;
+
+    await existingOrder.save();
+
+    // Send email only when status changes
+    if (oldStatus !== newStatus) {
+      await notifyCustomer(existingOrder, newStatus);
+    }
+
+    return res.status(200).json({
       message: "Order updated successfully",
       order: existingOrder,
     });
 
   } catch (error) {
+    console.error("Update order status error:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
+      message: "Failed to update order status.",
       error: error.message,
     });
-
   }
 });
+
 
 // ==========================
 // Customer Cancel Order
@@ -264,7 +827,9 @@ router.put("/cancel/:id", async (req, res) => {
 
     order.status = "Cancelled";
 
-    await order.save();
+await order.save();
+
+await notifyCustomer(order, "Cancelled");
 
     res.status(200).json({
       message: "Order cancelled successfully.",
@@ -312,89 +877,76 @@ router.delete("/:id", async (req, res) => {
 // Vendor Monthly Report
 // ==========================
 
-router.get("/vendor-report", async (req, res) => {
+router.get(
+  "/vendor-report",
+  verifyToken,
+  verifyVendor,
+  async (req, res) => {
+    try {
+      const vendorId = new mongoose.Types.ObjectId(req.user.id);
 
-  try {
+      const month = Number(req.query.month);
+      const year = Number(req.query.year) || new Date().getFullYear();
 
-    const month = Number(req.query.month);
+      const dateFilter = {};
 
-    let filter = {};
+      if (month >= 1 && month <= 12) {
+        dateFilter.$expr = {
+          $and: [
+            { $eq: [{ $month: "$createdAt" }, month] },
+            { $eq: [{ $year: "$createdAt" }, year] },
+          ],
+        };
+      }
 
-    if (month) {
+      const orders = await Order.find({
+        ...dateFilter,
+        status: "Completed",
+        "items.vendorId": vendorId,
+      });
 
-      filter = {
+      let totalSales = 0;
 
-        $expr: {
-          $eq: [
-            { $month: "$createdAt" },
-            month
-          ]
-        }
+      orders.forEach((order) => {
+        order.items.forEach((item) => {
+          if (item.vendorId?.toString() === vendorId.toString()) {
+            totalSales += Number(item.price) * Number(item.quantity);
+          }
+        });
+      });
 
-      };
+      const totalOrders = orders.length;
 
+      const totalProducts = await Part.countDocuments({
+        vendorId,
+      });
+
+      const lowStock = await Part.countDocuments({
+        vendorId,
+        stock: { $gt: 0, $lte: 10 },
+      });
+
+      const outOfStock = await Part.countDocuments({
+        vendorId,
+        stock: 0,
+      });
+
+      res.status(200).json({
+        totalSales,
+        totalOrders,
+        totalProducts,
+        lowStock,
+        outOfStock,
+      });
+
+    } catch (error) {
+      console.error("Vendor report error:", error);
+
+      res.status(500).json({
+        message: "Failed to load vendor report.",
+        error: error.message,
+      });
     }
-
-   const orders = await Order.find({
-  ...filter,
-  status: "Completed",
-});
-
-    const totalSales = orders.reduce(
-
-      (sum, order) =>
-
-        sum + order.totalAmount,
-
-      0
-
-    );
-
-    const totalOrders = orders.length;
-
-    const totalProducts = await Part.countDocuments();
-
-    const lowStock = await Part.countDocuments({
-
-      stock: {
-
-        $gt: 0,
-
-        $lte: 10,
-
-      },
-
-    });
-
-    const outOfStock = await Part.countDocuments({
-
-      stock: 0,
-
-    });
-
-    res.json({
-
-      totalSales,
-
-      totalOrders,
-
-      totalProducts,
-
-      lowStock,
-
-      outOfStock,
-
-    });
-
-  } catch (error) {
-
-    res.status(500).json({
-
-      error: error.message,
-
-    });
-
   }
-
-});
+);
 module.exports = router;

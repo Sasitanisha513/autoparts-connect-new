@@ -7,6 +7,7 @@ import {
   Link,
   useNavigate,
   useParams,
+  useLocation,
 } from "react-router-dom";
 
 import axios from "axios";
@@ -21,7 +22,10 @@ function PartDetailsPage() {
   const { id } = useParams();
 
   const navigate = useNavigate();
+const location = useLocation();
 
+const isVendorInventoryView =
+  location.search.includes("from=vendor-inventory");
 
   // ==========================
   // PRODUCT STATE
@@ -45,6 +49,21 @@ function PartDetailsPage() {
 
   const [error, setError] =
     useState("");
+
+
+  // ==========================
+  // REVIEW STATES
+  // ==========================
+
+  const [reviews, setReviews] = useState([]);
+  const [averageRating, setAverageRating] = useState(0);
+  const [totalReviews, setTotalReviews] = useState(0);
+
+  const [eligibleOrders, setEligibleOrders] = useState([]);
+  const [selectedOrder, setSelectedOrder] = useState("");
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState("");
+  const [reviewLoading, setReviewLoading] = useState(false);
 
 
   // ==========================
@@ -110,6 +129,121 @@ function PartDetailsPage() {
 
   }, [id]);
 
+
+  // ==========================
+  // GET CUSTOMER REVIEWS
+  // ==========================
+
+  const getReviews = async () => {
+    try {
+      const response = await axios.get(
+        `http://localhost:5000/api/reviews/part/${id}`
+      );
+
+      setReviews(response.data.reviews || []);
+      setAverageRating(response.data.averageRating || 0);
+      setTotalReviews(response.data.totalReviews || 0);
+
+    } catch (error) {
+      console.log("Review loading error:", error);
+    }
+  };
+
+
+  // ==========================
+  // GET ELIGIBLE ORDERS
+  // ==========================
+
+  const getEligibleOrders = async () => {
+    const token = localStorage.getItem("token");
+
+    if (
+      localStorage.getItem("role") !== "customer" ||
+      !token ||
+      isVendorInventoryView
+    ) {
+      return;
+    }
+
+    try {
+      const response = await axios.get(
+        `http://localhost:5000/api/reviews/eligible-orders/${id}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      setEligibleOrders(response.data || []);
+
+      if (response.data.length > 0) {
+        setSelectedOrder(response.data[0]._id);
+      }
+
+    } catch (error) {
+      console.log("Eligible orders error:", error);
+    }
+  };
+
+
+  // ==========================
+  // LOAD REVIEWS
+  // ==========================
+
+  useEffect(() => {
+    getReviews();
+    getEligibleOrders();
+  }, [id]);
+
+
+  // ==========================
+  // SUBMIT REVIEW
+  // ==========================
+
+  const handleSubmitReview = async (e) => {
+    e.preventDefault();
+
+    if (!selectedOrder || !comment.trim()) {
+      toast.error("Please select an order and write a comment.");
+      return;
+    }
+
+    try {
+      setReviewLoading(true);
+
+      const response = await axios.post(
+        "http://localhost:5000/api/reviews",
+        {
+          partId: id,
+          orderId: selectedOrder,
+          rating,
+          comment: comment.trim(),
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
+          },
+        }
+      );
+
+      toast.success(response.data.message);
+
+      setComment("");
+      setRating(5);
+
+      await getReviews();
+      await getEligibleOrders();
+
+    } catch (error) {
+      toast.error(
+        error.response?.data?.message ||
+        "Failed to submit review."
+      );
+    } finally {
+      setReviewLoading(false);
+    }
+  };
 
   // ==========================
   // IMAGE URL
@@ -657,7 +791,8 @@ toast.success("Product added to cart successfully.");
             {/* BUTTONS */}
 {/* CUSTOMER ONLY BUTTONS */}
 
-{localStorage.getItem("role") !== "vendor" && (
+{!isVendorInventoryView &&
+  localStorage.getItem("role") !== "vendor" && (
 
   <div className="button-group">
 
@@ -683,29 +818,187 @@ toast.success("Product added to cart successfully.");
 
 )}
 
-            <Link
+           <Link
   to={
-    localStorage.getItem("role") === "vendor"
+    isVendorInventoryView
       ? "/inventory"
       : "/parts"
   }
 >
   <button className="back-btn">
-
-    {localStorage.getItem("role") === "vendor"
+    {isVendorInventoryView
       ? "← Back to Inventory"
       : "← Back to Parts"}
-
   </button>
 </Link>
 
           </div>
+</div>
+        {/* ========================== */}
+        {/* CUSTOMER REVIEWS */}
+        {/* ========================== */}
+
+        {!isVendorInventoryView && (
+          <section className="reviews-section">
+
+            <div className="reviews-heading">
+              <h2>Customer Reviews & Ratings</h2>
+              <p>See what our customers say about this product.</p>
+            </div>
+<div className="review-top-layout">
+            {/* RATING SUMMARY */}
+
+            <div className="rating-summary">
+              <div className="rating-number">
+                <h1>{averageRating.toFixed(1)}</h1>
+
+                <div className="review-stars">
+                  {"★".repeat(Math.round(averageRating))}
+                  {"☆".repeat(5 - Math.round(averageRating))}
+                </div>
+
+                <p>Based on {totalReviews} reviews</p>
+              </div>
+            </div>
+
+            {/* WRITE REVIEW */}
+
+            {localStorage.getItem("role") === "customer" &&
+              localStorage.getItem("token") && (
+
+              <div className="write-review-card">
+
+                <h3>Write Your Review</h3>
+
+                {eligibleOrders.length > 0 ? (
+
+                  <form onSubmit={handleSubmitReview}>
+
+                    <label>Select Completed Order</label>
+
+                    <select
+                      value={selectedOrder}
+                      onChange={(e) => setSelectedOrder(e.target.value)}
+                      required
+                    >
+                      {eligibleOrders.map((order) => (
+                        <option key={order._id} value={order._id}>
+                          Order - {order._id.slice(-8)}
+                        </option>
+                      ))}
+                    </select>
+
+                    <label>Your Rating</label>
+
+                    <div className="rating-selector">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <button
+                          key={star}
+                          type="button"
+                          className={
+                            star <= rating
+                              ? "star-active"
+                              : "star-inactive"
+                          }
+                          onClick={() => setRating(star)}
+                        >
+                          ★
+                        </button>
+                      ))}
+                    </div>
+
+                    <label>Your Comment</label>
+
+                    <textarea
+                      value={comment}
+                      onChange={(e) => setComment(e.target.value)}
+                      placeholder="Share your experience..."
+                      rows="4"
+                      maxLength="1000"
+                      required
+                    />
+
+                    <button
+                      type="submit"
+                      className="submit-review-btn"
+                      disabled={reviewLoading}
+                    >
+                      {reviewLoading
+                        ? "Submitting..."
+                        : "Submit Review"}
+                    </button>
+
+                  </form>
+
+                ) : (
+                  <p className="review-notice">
+                    You can write a review after purchasing this
+                    product and completing your order.
+                  </p>
+                )}
+
+              </div>
+            )}
+ </div>
+            {/* DISPLAY REVIEWS */}
+
+            <div className="customer-reviews">
+
+              <h3>Customer Feedback</h3>
+
+              {reviews.length > 0 ? (
+
+                reviews.map((review) => (
+
+                  <div className="review-card" key={review._id}>
+
+                    <div className="review-card-top">
+
+                      <div>
+                        <h4>
+                          {review.customerId?.name || "Customer"}
+                        </h4>
+
+                        <span className="verified-purchase">
+                          ✓ Verified Purchase
+                        </span>
+                      </div>
+
+                      <div className="review-stars">
+                        {"★".repeat(review.rating)}
+                        {"☆".repeat(5 - review.rating)}
+                      </div>
+
+                    </div>
+
+                    <p className="review-comment">
+                      {review.comment}
+                    </p>
+
+                    <span className="review-date">
+                      {new Date(review.createdAt).toLocaleDateString()}
+                    </span>
+
+                  </div>
+
+                ))
+
+              ) : (
+                <p className="no-reviews">
+                  No reviews yet. Be the first to review this product!
+                </p>
+              )}
+
+            </div>
+
+          </section>
+        )}
 
 
         </div>
 
 
-      </div>
+      
 
     </>
 

@@ -83,10 +83,11 @@ const getImageUrl = (image) => {
       );
 
 
-      const otherBlogs =
-        allResponse.data.filter(
-          (item) => item._id !== id
-        );
+      const otherBlogs = allResponse.data.filter(
+  (item) => String(item._id) !== String(id)
+);
+
+setRecentBlogs(otherBlogs.slice(0, 4));
 
 
       setRecentBlogs(

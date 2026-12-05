@@ -189,31 +189,27 @@ body{
 }
 
 /* Pending */
-
-.status.pending{
-  background:#fff4d6;
-  color:#c28a00;
+.status.pending {
+  background: #FFF4DC;
+  color: #B7791F;
 }
 
 /* Completed */
-
-.status.completed{
-  background:#daf7e5;
-  color:#118d57;
+.status.completed {
+  background: #E5F7ED;
+  color: #258052;
 }
 
 /* Processing */
-
-.status.processing{
-  background:#dbeafe;
-  color:#2563eb;
+.status.processing {
+  background: #EAF1FF;
+  color: #4774C8;
 }
 
 /* Rejected */
-
-.status.rejected{
-  background:#fee2e2;
-  color:#dc2626;
+.status.rejected {
+  background: #FDECEC;
+  color: #D65A5A;
 }
 
 /* Responsive */
@@ -248,4 +244,24 @@ gap:20px;
 grid-template-columns:1fr;
 }
 
+}
+/* FORCE LIGHT STATUS COLORS */
+.admin-dashboard .recent-activity .status.pending {
+  background-color: #FFF4DC !important;
+  color: #B7791F !important;
+}
+
+.admin-dashboard .recent-activity .status.completed {
+  background-color: #E5F7ED !important;
+  color: #258052 !important;
+}
+
+.admin-dashboard .recent-activity .status.processing {
+  background-color: #EAF1FF !important;
+  color: #4774C8 !important;
+}
+
+.admin-dashboard .recent-activity .status.rejected {
+  background-color: #FDECEC !important;
+  color: #D65A5A !important;
 }

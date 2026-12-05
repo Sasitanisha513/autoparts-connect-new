@@ -186,3 +186,383 @@
     cursor:not-allowed;
     opacity:.8;
 }
+
+/* ================================= */
+/* PRODUCT QUICK RATING */
+/* ================================= */
+
+.details-quick-rating {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+  color: #555;
+  font-size: 14px;
+}
+
+.review-stars {
+  color: #f9a61a;
+  font-size: 21px;
+  letter-spacing: 2px;
+}
+
+/* ================================= */
+/* CUSTOMER REVIEWS SECTION */
+/* ================================= */
+
+.reviews-section {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 30px;
+  padding: 30px;
+  background: #ffffff;
+  border-radius: 15px;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+}
+
+.reviews-heading {
+  margin-bottom: 25px;
+}
+
+.reviews-heading h2 {
+  font-size: 30px;
+  color: #11182d;
+  margin-bottom: 10px;
+}
+
+.reviews-heading p {
+  color: #777;
+  line-height: 1.6;
+}
+
+/* RATING SUMMARY */
+
+.rating-summary {
+  background: #fff8e9;
+  border: 1px solid #ffe1a6;
+  border-radius: 12px;
+  padding: 25px;
+  margin-bottom: 30px;
+}
+
+.rating-number h1 {
+  font-size: 45px;
+  color: #11182d;
+  margin-bottom: 5px;
+}
+
+.rating-number p {
+  color: #777;
+  margin-top: 8px;
+}
+
+/* WRITE REVIEW */
+
+.write-review-card {
+  background: #f8f9fc;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 25px;
+  margin-bottom: 35px;
+}
+
+.write-review-card h3 {
+  color: #11182d;
+  font-size: 23px;
+  margin-bottom: 20px;
+}
+
+.write-review-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.write-review-card label {
+  color: #222;
+  font-weight: 600;
+  margin-top: 8px;
+}
+
+.write-review-card select,
+.write-review-card textarea {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 15px;
+  outline: none;
+}
+
+.write-review-card select:focus,
+.write-review-card textarea:focus {
+  border-color: #f9a61a;
+}
+
+.write-review-card textarea {
+  resize: vertical;
+}
+
+/* STAR SELECTOR */
+
+.rating-selector {
+  display: flex;
+  gap: 8px;
+}
+
+.rating-selector button {
+  border: none;
+  background: transparent;
+  font-size: 35px;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.star-active {
+  color: #f9a61a;
+}
+
+.star-inactive {
+  color: #cbd5e1;
+}
+
+.rating-selector button:hover {
+  transform: scale(1.15);
+}
+
+/* SUBMIT BUTTON */
+
+.submit-review-btn {
+  background: #f9a61a;
+  color: #11182d;
+  border: none;
+  border-radius: 8px;
+  padding: 14px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  margin-top: 10px;
+  transition: .3s;
+}
+
+.submit-review-btn:hover {
+  background: #e89500;
+}
+
+.submit-review-btn:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+/* REVIEW NOTICE */
+
+.review-notice {
+  background: #fff8e9;
+  border-left: 4px solid #f9a61a;
+  color: #555;
+  padding: 16px;
+  border-radius: 6px;
+  margin-bottom: 25px;
+  line-height: 1.6;
+}
+
+/* CUSTOMER REVIEWS */
+
+.customer-reviews h3 {
+  color: #11182d;
+  font-size: 23px;
+  margin-bottom: 20px;
+}
+
+.review-card {
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 22px;
+  margin-bottom: 15px;
+  background: #fff;
+}
+
+.review-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+  margin-bottom: 15px;
+}
+
+.review-card-top h4 {
+  color: #11182d;
+  font-size: 17px;
+  margin-bottom: 7px;
+}
+
+.verified-purchase {
+  display: inline-block;
+  color: #16834a;
+  background: #e9f8ef;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.verified-purchase span {
+  font-weight: bold;
+  margin-right: 4px;
+}
+
+.review-comment {
+  color: #555;
+  line-height: 1.7;
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+
+.review-date {
+  font-size: 13px;
+  color: #999;
+}
+
+.no-reviews {
+  color: #777;
+  padding: 20px;
+  background: #f8f9fc;
+  border-radius: 10px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 600px) {
+  .reviews-section {
+    padding: 20px;
+  }
+
+  .reviews-heading h2 {
+    font-size: 24px;
+  }
+
+  .review-card-top {
+    flex-direction: column;
+  }
+
+  .details-quick-rating {
+    flex-wrap: wrap;
+  }
+}
+/* Make the review form smaller */
+.write-review-card {
+  max-width: 650px;
+  padding: 20px;
+  margin: 20px 0;
+  border-radius: 12px;
+}
+
+/* Reduce heading size */
+.write-review-card h3 {
+  font-size: 20px;
+  margin-bottom: 18px;
+}
+
+/* Reduce spacing between form fields */
+.write-review-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.write-review-card label {
+  font-size: 14px;
+  margin-top: 5px;
+}
+
+/* Smaller order selection */
+.write-review-card select {
+  width: 100%;
+  max-width: 100%;
+  padding: 10px;
+  font-size: 14px;
+}
+
+/* Smaller comment box */
+.write-review-card textarea {
+  width: 100%;
+  min-height: 85px;
+  padding: 10px;
+  font-size: 14px;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+/* Smaller submit button */
+.submit-review-btn {
+  width: fit-content;
+  min-width: 150px;
+  padding: 11px 25px;
+  font-size: 14px;
+  border-radius: 8px;
+  align-self: flex-start;
+}
+
+/* Smaller star buttons */
+.rating-selector button {
+  font-size: 25px;
+}
+/* Reduce Rating Summary Box Width */
+.rating-summary {
+  width: 280px;
+  max-width: 100%;
+  padding: 18px 22px;
+  box-sizing: border-box;
+  margin: 15px 0;
+}
+
+/* Reduce rating number size */
+.rating-number h1 {
+  font-size: 38px;
+  margin: 0 0 8px;
+}
+
+/* Rating stars */
+.rating-number .review-stars {
+  font-size: 18px;
+  margin-bottom: 5px;
+}
+/* Rating and Write Review Side by Side */
+.review-top-layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 600px);
+  gap: 25px;
+  align-items: start;
+  margin: 20px 0 30px;
+}
+
+/* Rating Box */
+.review-top-layout .rating-summary {
+  width: 100%;
+  margin: 0;
+}
+
+/* Write Review Box */
+.review-top-layout .write-review-card {
+  width: 100%;
+  max-width: 600px;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+/* Responsive Layout */
+@media (max-width: 768px) {
+  .review-top-layout {
+    grid-template-columns: 1fr;
+  }
+}
+/* Make Rating Box Slightly Wider */
+.review-top-layout {
+  grid-template-columns: 400px minmax(0, 700px);
+}
+
+.review-top-layout .rating-summary {
+  width: 100%;
+  max-width: 400px;
+  box-sizing: border-box;
+}

@@ -1,6 +1,7 @@
 import "./LoginPage.css";
 import { useState } from "react";
 import axios from "axios";
+import Footer from "../components/Footer";
 
 import {
   Link,
@@ -682,6 +683,8 @@ localStorage.setItem(
   </div>
 )}
 
+{/* FOOTER */}
+      <Footer />
     </>
 
   );

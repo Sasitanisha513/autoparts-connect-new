@@ -18,12 +18,28 @@ const analyticsRoutes = require("./routes/analytics");
 const chatbotRoutes = require("./routes/chatbot");
 const partSourceRoutes =
   require("./routes/partSource");
-
+const reviewRoutes = require("./routes/reviewRoutes");
 // =====================================================
 // APP
 // =====================================================
 
 const app = express();
+
+const {
+  verifyEmailConnection,
+} = require("./utils/sendEmail");
+
+// Gmail Connection Test
+verifyEmailConnection()
+  .then(() => {
+    console.log("Gmail connection successful!");
+  })
+  .catch((error) => {
+    console.log(
+      "Gmail connection failed:",
+      error.message
+    );
+  });
 
 // =====================================================
 // CHECK SERVER DIRECTORY
@@ -113,7 +129,7 @@ app.use(
   "/api/part-sources",
   partSourceRoutes
 );
-
+app.use("/api/reviews", reviewRoutes);
 // =====================================================
 // HOME ROUTE
 // =====================================================

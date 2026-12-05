@@ -7,6 +7,12 @@ const PartSourceSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    
+    vendorId: {
+  type: mongoose.Schema.Types.ObjectId,
+  ref: "User",
+  required: true,
+},
 
     supplierName: {
       type: String,

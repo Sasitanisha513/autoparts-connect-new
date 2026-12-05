@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import "./VendorRegisterPage.css";
 import axios from "axios";
+import Header from "../components/Header";
+import Footer from "../components/Footer";
 
 import {
   FaEye,
@@ -331,6 +333,8 @@ const response =
 };
    return (
   <>
+   <Header />
+
     {message.text && (
       <div className={`register-message ${message.type}`}>
         <span>
@@ -672,6 +676,7 @@ accept=".jpg,.jpeg,.png,.webp"    onChange={handleImage}
       </div>
 
     </div>
+     <Footer />
   </>
   );
 

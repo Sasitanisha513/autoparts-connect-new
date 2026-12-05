@@ -1,3 +1,4 @@
+
 const mongoose = require("mongoose");
 
 const OrderSchema = new mongoose.Schema(
@@ -6,10 +7,10 @@ const OrderSchema = new mongoose.Schema(
 
     // CUSTOMER ID
     customerId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
-    },
+  type: mongoose.Schema.Types.ObjectId,
+  ref: "User",
+  default: null,
+},
 
     // CUSTOMER DETAILS
 
@@ -33,27 +34,61 @@ const OrderSchema = new mongoose.Schema(
       required: true,
     },
 
-    // ORDERED PRODUCTS
 
-    items: [
-      {
-        partName: {
-          type: String,
-          required: true,
-        },
 
-        price: {
-          type: Number,
-          required: true,
-        },
+items: [
+  {
+    // MongoDB Product ID
+    productId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Part",
+      default: null,
+    },
 
-        quantity: {
-          type: Number,
-          required: true,
-          min: 1,
-        },
-      },
-    ],
+    // Vendor who owns this product
+    vendorId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+
+    partName: {
+      type: String,
+      required: true,
+    },
+
+    price: {
+      type: Number,
+      required: true,
+    },
+
+    quantity: {
+      type: Number,
+      required: true,
+      min: 1,
+    },
+
+    // INDIVIDUAL PRODUCT STATUS
+    status: {
+      type: String,
+      enum: [
+        "Pending",
+        "Processing",
+        "Ready for Pickup",
+        "Completed",
+        "Cancelled",
+      ],
+      default: "Pending",
+    },
+
+    // STOCK DEDUCTION TRACKING
+    stockDeducted: {
+      type: Boolean,
+      default: false,
+    },
+  },
+],
+
 
     // PAYMENT DETAILS
 
@@ -66,6 +101,25 @@ const OrderSchema = new mongoose.Schema(
       ],
       required: true,
     },
+
+    // PAYMENT STATUS
+paymentStatus: {
+  type: String,
+  enum: [
+    "Not Required",
+    "Pending",
+    "Paid",
+    "Failed",
+    "Cancelled",
+  ],
+  default: "Not Required",
+},
+
+// PAYMENT REFERENCE
+paymentReference: {
+  type: String,
+  default: "",
+},
 
     // ORDER PRICE
 
@@ -99,6 +153,12 @@ const OrderSchema = new mongoose.Schema(
       ],
       default: "Pending",
     },
+
+    // STOCK DEDUCTION TRACKING
+stockDeducted: {
+  type: Boolean,
+  default: false,
+},
 
   },
 

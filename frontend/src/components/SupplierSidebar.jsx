@@ -16,6 +16,7 @@ import {
   FaUserCircle,
   FaSignOutAlt,
   FaChartBar,
+  FaStar,
 } from "react-icons/fa";
 
 
@@ -219,27 +220,39 @@ function SupplierSidebar() {
               </NavLink>
 
             </li>
-
+{/* REPORTS */}
 <li>
-
   <NavLink
     to="/vendor-reports"
     className={({ isActive }) =>
-      isActive
-        ? "menu-link active"
-        : "menu-link"
+      isActive ? "menu-link active" : "menu-link"
     }
   >
-
     <FaChartBar className="menu-icon" />
+    <span>Reports</span>
+  </NavLink>
+</li>
+
+{/* CUSTOMER REVIEWS */}
+
+<li>
+  <NavLink
+    to="/vendor-reviews"
+    className={({ isActive }) =>
+      isActive ? "menu-link active" : "menu-link"
+    }
+  >
+    <FaStar className="menu-icon" />
 
     <span>
-      Reports
+      Customer Reviews
     </span>
-
   </NavLink>
-
 </li>
+
+
+{/* PROFILE */}
+
 
             <li>
 

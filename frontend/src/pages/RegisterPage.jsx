@@ -1,4 +1,6 @@
 import "./RegisterPage.css";
+import Header from "../components/Header";
+import Footer from "../components/Footer";
 
 import {
   useState,
@@ -345,7 +347,8 @@ if (!isStrongPassword(formData.password)) {
   return (
 
     <>
-
+ <Header />
+ 
       {/* ==========================
           SUCCESS / ERROR MESSAGE
       ========================== */}
@@ -842,7 +845,7 @@ if (!isStrongPassword(formData.password)) {
 
 
       </div>
-
+  <Footer />
     </>
 
   );

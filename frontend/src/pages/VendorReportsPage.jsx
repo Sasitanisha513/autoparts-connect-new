@@ -30,23 +30,35 @@ const [month, setMonth] = useState(
   new Date().getMonth() + 1
 );
 
-  useEffect(() => {
+ useEffect(() => {
 
   const loadReport = async () => {
 
     try {
+      const token = localStorage.getItem("token");
+      const year = new Date().getFullYear();
 
       const response = await axios.get(
-  `http://localhost:5000/api/orders/vendor-report?month=${month}`
-);
+        `http://localhost:5000/api/orders/vendor-report?month=${month}&year=${year}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
 
       setReport(response.data);
-const top = await axios.get(
-  `http://localhost:5000/api/orders/top-selling-parts?month=${month}`
-);
 
-setTopProducts(top.data);
+      const top = await axios.get(
+        `http://localhost:5000/api/orders/top-selling-parts?month=${month}&year=${year}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
 
+      setTopProducts(top.data);
 
     } catch (error) {
 
@@ -273,21 +285,24 @@ doc.text(
 
     </thead>
 
-    <tbody>
+   
+<tbody>
+  {topProducts.length > 0 ? (
+    topProducts.map((item, index) => (
+      <tr key={`${item._id}-${index}`}>
+        <td>{item._id}</td>
+        <td>{item.totalSold}</td>
+      </tr>
+    ))
+  ) : (
+    <tr>
+      <td colSpan="2">
+        No sales data available for this month.
+      </td>
+    </tr>
+  )}
+</tbody>
 
-      {topProducts.map((item) => (
-
-        <tr key={item._id}>
-
-          <td>{item._id}</td>
-
-          <td>{item.totalSold}</td>
-
-        </tr>
-
-      ))}
-
-    </tbody>
 
   </table>
 

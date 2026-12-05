@@ -15,21 +15,47 @@ function MyOrdersPage() {
   const [cancelOrderId, setCancelOrderId] = useState(null);
   const [cancelling, setCancelling] = useState(false);
 
+
   // Fetch the current customer's orders
   const fetchOrders = useCallback(async (showLoader = false) => {
     try {
       if (showLoader) setLoading(true);
 
-      const customerId = localStorage.getItem("userId");
+      const token = localStorage.getItem("token");
 
-      if (!customerId) {
-        setOrders([]);
+      // GUEST CUSTOMER ORDERS
+      if (!token) {
+        const guestOrders = JSON.parse(
+          localStorage.getItem("guestOrders") || "[]"
+        );
+
+        const safeGuestOrders = Array.isArray(guestOrders)
+          ? guestOrders
+          : [];
+
+        setOrders(safeGuestOrders);
+
+        setSelectedOrder((previous) => {
+          if (!previous) return null;
+
+          return (
+            safeGuestOrders.find(
+              (order) => order._id === previous._id
+            ) || null
+          );
+        });
+
+        setLoading(false);
         return;
       }
 
-      const response = await fetch(
-        `${API_URL}/customer/${encodeURIComponent(customerId)}`
-      );
+      // REGISTERED CUSTOMER ORDERS
+      const response = await fetch(`${API_URL}/my-orders`, {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
       const data = await response.json();
 
@@ -110,7 +136,25 @@ function MyOrdersPage() {
           data.message || data.error || "Unable to cancel this order."
         );
       }
+// UPDATE GUEST ORDER STATUS
+const token = localStorage.getItem("token");
 
+if (!token) {
+  const guestOrders = JSON.parse(
+    localStorage.getItem("guestOrders") || "[]"
+  );
+
+  const updatedGuestOrders = guestOrders.map((order) =>
+    order._id === cancelOrderId
+      ? { ...order, status: "Cancelled" }
+      : order
+  );
+
+  localStorage.setItem(
+    "guestOrders",
+    JSON.stringify(updatedGuestOrders)
+  );
+}
       toast.success("Order cancelled successfully.");
 
       setCancelOrderId(null);

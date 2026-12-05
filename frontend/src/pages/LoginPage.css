@@ -648,8 +648,8 @@ body,
 /* VENDOR REGISTRATION */
 
 .vendor-btn {
-  background-color: #f9a61a;
-  color: #12192f;
+  background-color: #e12d09;
+  color: #fdfeff;
 }
 
 .vendor-btn:hover {
@@ -920,4 +920,13 @@ body,
 .login-card form .login-options .terms-checkbox-text b {
   color: #f9a61a !important;
   font-weight: 600;
+}
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.login-page-content {
+  flex: 1;
 }

@@ -315,3 +315,160 @@
   }
 
 }
+/* Sidebar layout optimized for 80% zoom */
+.supplier-sidebar {
+  width: 280px;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.sidebar-top {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.sidebar-logo {
+  padding: 25px 25px;
+}
+
+.sidebar-logo h1 {
+  font-size: 40px;
+  margin-bottom: 8px;
+}
+
+.sidebar-logo p {
+  font-size: 16px;
+}
+
+.sidebar-menu {
+  margin-top: 10px;
+}
+
+.menu-link {
+  padding: 16px 25px;
+  font-size: 18px;
+  gap: 12px;
+}
+
+.menu-icon {
+  font-size: 20px;
+}
+
+.sidebar-bottom {
+  flex-shrink: 0;
+  padding: 16px 22px;
+}
+
+.logout-btn {
+  width: 100%;
+  padding: 12px;
+  font-size: 17px;
+}
+/* Larger Supplier Sidebar Text */
+.sidebar-logo h1 {
+  font-size: 44px;
+}
+
+.sidebar-logo p {
+  font-size: 17px;
+}
+
+.menu-link {
+  font-size: 22px;
+  padding: 16px 25px;
+  gap: 14px;
+}
+
+.menu-icon {
+  font-size: 23px;
+}
+
+.logout-btn {
+  font-size: 21px;
+  padding: 14px;
+}
+
+.logout-btn svg {
+  font-size: 22px;
+}
+/* FIX VENDOR SIDEBAR LAYOUT */
+
+.supplier-sidebar {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+/* SCROLLABLE MENU */
+
+.sidebar-top {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sidebar-menu {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.sidebar-menu::-webkit-scrollbar {
+  width: 5px;
+}
+
+.sidebar-menu::-webkit-scrollbar-track {
+  background: #111a30;
+}
+
+.sidebar-menu::-webkit-scrollbar-thumb {
+  background: #46516a;
+  border-radius: 10px;
+}
+
+/* LOGOUT SECTION */
+
+.sidebar-bottom {
+  flex-shrink: 0;
+  width: 100%;
+  padding: 12px 15px;
+  margin: 0;
+  background: #111a30;
+  border-top: 1px solid rgba(255,255,255,0.08);
+  box-sizing: border-box;
+}
+
+/* LOGOUT BUTTON */
+
+.logout-btn {
+  width: 100%;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: #17233d;
+  color: #fff;
+  border: 1px solid #f9a61a;
+  border-radius: 9px;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.3s ease;
+}
+
+.logout-btn:hover {
+  background: #f9a61a;
+  color: #111a30;
+}

@@ -8,6 +8,9 @@ const User = require(
 const Vehicle = require("../models/Vehicle");
 const Order = require("../models/Order");
 const Part = require("../models/Part");
+const {
+  sendApprovalEmail,
+} = require("../utils/sendEmail");
 
 // =====================================
 // GET ALL VENDORS
@@ -120,100 +123,88 @@ router.get(
 );
 
 
+
 // =====================================
-// APPROVE VENDOR
+// APPROVE VENDOR + EMAIL NOTIFICATION
 // =====================================
 
 router.put(
   "/approve-vendor/:id",
-
   async (req, res) => {
-
     try {
-
-      const vendor =
-
-        await User
-          .findOneAndUpdate(
-
-            {
-
-              _id:
-                req.params.id,
-
-              role:
-                "vendor",
-
-            },
-
-            {
-
-              approvalStatus:
-                "approved",
-
-            },
-
-            {
-
-              new:
-                true,
-
-              runValidators:
-                true,
-
-            }
-
-          )
-
-          .select(
-            "-password"
-          );
-
+      // Find vendor account
+      const vendor = await User.findOne({
+        _id: req.params.id,
+        role: "vendor",
+      });
 
       if (!vendor) {
-
-        return res
-          .status(404)
-          .json({
-
-            message:
-              "Vendor account not found.",
-
-          });
-
+        return res.status(404).json({
+          message: "Vendor account not found.",
+        });
       }
 
-
-      res
-        .status(200)
-        .json({
-
-          message:
-            "Vendor approved successfully.",
-
-          vendor,
-
+      // Prevent duplicate approval emails
+      if (vendor.approvalStatus === "approved") {
+        return res.status(200).json({
+          message: "Vendor is already approved.",
+          vendor: {
+            _id: vendor._id,
+            name: vendor.name,
+            email: vendor.email,
+            approvalStatus: vendor.approvalStatus,
+          },
         });
+      }
 
+      // Update vendor approval status
+      vendor.approvalStatus = "approved";
+      await vendor.save();
+
+      // Send approval email
+      let emailSent = false;
+
+      try {
+        await sendApprovalEmail(
+          vendor.email,
+          vendor.name
+        );
+
+        emailSent = true;
+
+        console.log(
+          "Vendor approval email sent:",
+          vendor.email
+        );
+
+      } catch (emailError) {
+        console.error(
+          "Approval email failed:",
+          emailError.message
+        );
+      }
+
+      // Send response
+      res.status(200).json({
+        message: emailSent
+          ? "Vendor approved successfully. Approval email sent."
+          : "Vendor approved successfully, but email could not be sent.",
+        emailSent,
+        vendor: {
+          _id: vendor._id,
+          name: vendor.name,
+          email: vendor.email,
+          approvalStatus: vendor.approvalStatus,
+        },
+      });
 
     } catch (error) {
-
-      res
-        .status(500)
-        .json({
-
-          message:
-            "Vendor approval failed.",
-
-          error:
-            error.message,
-
-        });
-
+      res.status(500).json({
+        message: "Vendor approval failed.",
+        error: error.message,
+      });
     }
-
   }
-
 );
 
 
@@ -905,6 +896,7 @@ router.get("/test", (req, res) => {
   res.json({ message: "Admin route is working" });
 });
 
+
 // =====================================
 // RECENT ACTIVITIES
 // =====================================
@@ -912,43 +904,57 @@ router.get("/test", (req, res) => {
 router.get("/recent-activities", async (req, res) => {
   try {
 
-    const users = await User.find()
-      .sort({ createdAt: -1 })
-      .limit(5);
-
-    const vehicles = await Vehicle.find()
-      .sort({ createdAt: -1 })
-      .limit(5);
-
-    const parts = await Part.find()
-      .sort({ createdAt: -1 })
-      .limit(5);
-
-    const orders = await Order.find()
-      .sort({ createdAt: -1 })
-      .limit(5);
-
     const activities = [];
 
+
+const users = await User.find()
+  .sort({ createdAt: -1 })
+  .limit(5);
+
+const vehicles = await Vehicle.find()
+  .sort({ createdAt: -1 })
+  .limit(5);
+
+const parts = await Part.find()
+  .populate("vendorId", "name")
+  .sort({ createdAt: -1 })
+  .limit(5);
+
+const orders = await Order.find()
+  .populate("customerId", "name")
+  .sort({ createdAt: -1 })
+  .limit(5);
+
+console.log("PART DATA:", parts.map(part => ({
+  supplier: part.supplier,
+  vendorId: part.vendorId
+})));
+
+console.log("ORDER DATA:", orders.map(order => ({
+  customerName: order.customerName,
+  customerId: order.customerId
+})));
+
+
+    // User Registration Activities
     users.forEach((user) => {
-     activities.push({
-  user: user.name,
-  activity:
-    user.role === "vendor"
-      ? "Registered as Vendor"
-      : "Registered as Customer",
-
-  status:
-    user.role === "vendor"
-      ? (user.approvalStatus === "approved"
-          ? "completed"
-          : "pending")
-      : "completed",
-
-  createdAt: user.createdAt,
-});
+      activities.push({
+        user: user.name,
+        activity:
+          user.role === "vendor"
+            ? "Registered as Vendor"
+            : "Registered as Customer",
+        status:
+          user.role === "vendor"
+            ? (user.approvalStatus === "approved"
+                ? "completed"
+                : "pending")
+            : "completed",
+        createdAt: user.createdAt,
+      });
     });
 
+    // Vehicle Activities
     vehicles.forEach((vehicle) => {
       activities.push({
         user: vehicle.brand,
@@ -958,44 +964,54 @@ router.get("/recent-activities", async (req, res) => {
       });
     });
 
+    // Spare Part Activities
     parts.forEach((part) => {
       activities.push({
-        user: part.supplier,
+        user:
+          part.vendorId?.name ||
+          part.supplier ||
+          "Unknown Vendor",
         activity: "Added New Spare Part",
         status: "completed",
         createdAt: part.createdAt,
       });
     });
 
+    // Order Activities
     orders.forEach((order) => {
       activities.push({
-        user: order.customerName,
+        user:
+          order.customerId?.name ||
+          order.customerName ||
+          "Unknown Customer",
         activity: "Placed New Order",
-        status: order.status.toLowerCase(),
+        status: (order.status || "pending").toLowerCase(),
         createdAt: order.createdAt,
       });
     });
 
+    // Sort Activities by Latest Date
     activities.sort(
       (a, b) =>
-        new Date(b.createdAt) -
-        new Date(a.createdAt)
+        new Date(b.createdAt) - new Date(a.createdAt)
     );
 
-    res.json(
+    res.status(200).json(
       activities.slice(0, 8)
     );
 
   } catch (error) {
 
+    console.error("Recent Activities Error:", error);
+
     res.status(500).json({
-      message:
-        "Unable to load recent activities.",
+      message: "Unable to load recent activities.",
       error: error.message,
     });
 
   }
 });
+
 
 // Monthly Orders Statistics
 router.get("/monthly-orders", async (req, res) => {
