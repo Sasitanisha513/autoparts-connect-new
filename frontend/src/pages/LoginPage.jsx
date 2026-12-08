@@ -113,7 +113,13 @@ localStorage.setItem(
   "userId",
   response.data.userId
 );
-
+// Save Admin token separately
+if (response.data.role === "admin") {
+  localStorage.setItem(
+    "adminToken",
+    response.data.token
+  );
+}
       // Show success message
 
       setMessage({

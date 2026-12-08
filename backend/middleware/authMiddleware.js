@@ -53,6 +53,7 @@ const verifyCustomer = (req, res, next) => {
 
 // Allow only admins
 const verifyAdmin = (req, res, next) => {
+  console.log("ADMIN CHECK ROLE:", req.user?.role);
   if (!req.user || req.user.role !== "admin") {
     return res.status(403).json({
       message: "Only admins can access this resource.",

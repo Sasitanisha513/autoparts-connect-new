@@ -1539,3 +1539,191 @@
   width: 100% !important;
   justify-self: start;
 }
+/* Keep order cards equal in height within each row */
+
+.orders-card-grid {
+  align-items: stretch !important;
+}
+
+.order-card {
+  height: 100% !important;
+  min-height: 290px !important;
+  max-height: none !important;
+  display: flex;
+  flex-direction: column;
+}
+
+.view-details-btn {
+  margin-top: auto !important;
+}
+/* =================================
+   MAKE ALL ORDER CARDS SAME HEIGHT
+================================= */
+
+.order-card {
+  height: 410px !important;
+  min-height: 410px !important;
+  max-height: 410px !important;
+  padding: 16px !important;
+  overflow: hidden !important;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Reduce space between product boxes */
+.order-vendor-items {
+  gap: 6px !important;
+  margin: 8px 0 !important;
+  max-height: 155px;
+  overflow-y: auto;
+  flex-shrink: 1;
+}
+
+/* Make product boxes compact */
+.order-part-box {
+  padding: 7px 9px !important;
+  gap: 8px !important;
+  border-radius: 9px;
+}
+
+/* Reduce product icon size */
+.order-part-icon {
+  width: 30px !important;
+  height: 30px !important;
+}
+
+/* Reduce text spacing */
+.order-part-text {
+  gap: 3px !important;
+}
+
+.order-part-text strong {
+  font-size: 12px !important;
+}
+
+.order-part-text span {
+  font-size: 10px !important;
+}
+
+/* Compact product status */
+.order-part-text .order-status {
+  min-height: 23px !important;
+  padding: 4px 8px !important;
+  font-size: 10px !important;
+}
+
+/* Keep bottom information compact */
+.order-info-row {
+  margin-top: auto !important;
+  margin-bottom: 5px !important;
+  padding: 8px 0 !important;
+  flex-shrink: 0;
+}
+
+/* Keep View Details at the bottom */
+.view-details-btn {
+  height: 39px !important;
+  min-height: 39px !important;
+  margin-top: 5px !important;
+  flex-shrink: 0;
+}
+/* DELETE ORDER MODAL */
+
+.delete-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+  padding: 20px;
+}
+
+.delete-modal {
+  width: 100%;
+  max-width: 480px;
+  background: #ffffff;
+  border-radius: 17px;
+  padding: 28px;
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.18);
+  animation: deleteModalShow 0.2s ease;
+}
+
+.delete-modal h2 {
+  font-size: 24px;
+  font-weight: 700;
+  color: #172033;
+  margin: 0 0 18px;
+}
+
+.delete-modal p {
+  font-size: 14px;
+  color: #5b6472;
+  line-height: 1.6;
+  margin-bottom: 26px;
+}
+
+.delete-modal-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+}
+
+.delete-modal-buttons button {
+  flex: 1;
+  max-width: 175px;
+  height: 44px;
+  border: none;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.delete-confirm-btn {
+  background: #ef4444;
+  color: white;
+}
+
+.delete-confirm-btn:hover {
+  background: #dc2626;
+}
+
+.delete-cancel-btn {
+  background: #dc2626;
+  color: white;
+}
+
+.delete-cancel-btn:hover {
+  background: #b91c1c;
+}
+
+@keyframes deleteModalShow {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 480px) {
+  .delete-modal {
+    padding: 23px;
+  }
+
+  .delete-modal-buttons {
+    gap: 10px;
+  }
+}
+/* Slightly reduce Vendor Order Card Height */
+.order-card {
+  height: 360px !important;
+  min-height: 360px !important;
+  box-sizing: border-box;
+}

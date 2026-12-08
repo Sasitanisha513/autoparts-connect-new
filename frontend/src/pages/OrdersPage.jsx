@@ -71,6 +71,8 @@ const [selectedStatus, setSelectedStatus] =
   useState("");
 
   const [selectedItemId, setSelectedItemId] = useState(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+const [deleteOrderId, setDeleteOrderId] = useState(null);
 
   // ==========================
   // LOADING
@@ -415,6 +417,60 @@ const updateOrderStatus = async (
   }
 };
 
+
+ // ==========================
+// OPEN DELETE MODAL
+// ==========================
+
+const handleDeleteOrder = (orderId) => {
+  setDeleteOrderId(orderId);
+  setShowDeleteModal(true);
+  setActiveMenu(null);
+};
+
+// ==========================
+// CONFIRM DELETE ORDER
+// ==========================
+
+const confirmDeleteOrder = async () => {
+  try {
+    const token = localStorage.getItem("token");
+
+    await axios.delete(
+      `${API_URL}/api/orders/${deleteOrderId}/vendor-items`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    setShowDeleteModal(false);
+    setDeleteOrderId(null);
+
+    await fetchOrders();
+
+  } catch (error) {
+    console.error(
+      "Delete order error:",
+      error.response?.data || error
+    );
+
+    alert(
+      error.response?.data?.message ||
+      "Failed to delete vendor order."
+    );
+  }
+};
+
+// ==========================
+// CLOSE DELETE MODAL
+// ==========================
+
+const closeDeleteModal = () => {
+  setShowDeleteModal(false);
+  setDeleteOrderId(null);
+};
 
 
   // ==========================
@@ -834,12 +890,14 @@ const updateOrderStatus = async (
 ))}
 
 
+  
   <button
-    type="button"
-    onClick={() => setActiveMenu(null)}
-  >
-    Delete Order
-  </button>
+  type="button"
+  onClick={() => handleDeleteOrder(order._id)}
+>
+  Delete Order
+</button>
+
 
 </div>
 
@@ -1064,6 +1122,14 @@ const updateOrderStatus = async (
 
                 </p>
 
+                <p>
+  <strong>
+    Address:
+  </strong>{" "}
+
+  {selectedOrder.address || "N/A"}
+</p>
+
 
                 <p>
 
@@ -1228,6 +1294,46 @@ const updateOrderStatus = async (
           </div>
         </div>
       )}
+      {/* DELETE ORDER MODAL */}
+
+{showDeleteModal && (
+  <div
+    className="delete-modal-overlay"
+    onClick={closeDeleteModal}
+  >
+    <div
+      className="delete-modal"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <h2>Delete Order</h2>
+
+      <p>
+        Are you sure you want to permanently delete
+        your vendor order?
+      </p>
+
+      <div className="delete-modal-buttons">
+
+        <button
+          type="button"
+          className="delete-confirm-btn"
+          onClick={confirmDeleteOrder}
+        >
+          Yes, Delete
+        </button>
+
+        <button
+          type="button"
+          className="delete-cancel-btn"
+          onClick={closeDeleteModal}
+        >
+          Cancel
+        </button>
+
+      </div>
+    </div>
+  </div>
+)}
     </div>
 
   );

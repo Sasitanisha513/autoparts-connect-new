@@ -16,7 +16,11 @@ import {
   FaCheckCircle,
   FaTruck,
   FaTimesCircle,
+  FaClipboardList,
+FaSyncAlt,
 } from "react-icons/fa";
+
+
 
 function ManageOrders() {
   // ==========================
@@ -368,18 +372,28 @@ function ManageOrders() {
     setActiveMenu(null);
   };
 
+  
   // ==========================
   // UPDATE STATUS
   // ==========================
 
   const saveStatus = async () => {
     try {
+      const token = localStorage.getItem("adminToken");
+
+      if (!token) {
+        throw new Error(
+          "Admin session not found. Please login to the Admin account again."
+        );
+      }
+
       const response = await fetch(
         `http://localhost:5000/api/orders/${editOrder._id}`,
         {
           method: "PUT",
           headers: {
             "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({
             status: editOrder.status,
@@ -391,8 +405,9 @@ function ManageOrders() {
 
       if (!response.ok) {
         throw new Error(
+          data.message ||
           data.error ||
-            "Order status update failed."
+          "Order status update failed."
         );
       }
 
@@ -412,13 +427,12 @@ function ManageOrders() {
           "Order status updated successfully.",
         "success"
       );
+
     } catch (error) {
-      showToast(
-        error.message,
-        "error"
-      );
+      showToast(error.message, "error");
     }
   };
+
 
   // ==========================
   // DELETE MODAL
@@ -549,60 +563,73 @@ function ManageOrders() {
           </div>
         </div>
 
-        {/* ==========================
-            SUMMARY CARDS
-        ========================== */}
+        {/* SUMMARY CARDS */}
 
-        <div className="order-counts">
+{/* SUMMARY CARDS */}
 
-          <div className="count-card">
-            <h3>{totalOrders}</h3>
-            <p>Total Orders</p>
-          </div>
+<div className="order-counts">
 
-          <div className="count-card pending">
-            <h3>{pendingOrders}</h3>
-            <p>Pending</p>
-          </div>
+  {/* TOTAL ORDERS */}
+  <div className="count-card">
+    <div className="count-icon total-icon">
+      <FaClipboardList />
+    </div>
 
-          <div className="count-card processing">
-            <h3>{processingOrders}</h3>
-            <p>Processing</p>
-          </div>
+    <div className="count-info">
+      <h3>{totalOrders}</h3>
+      <p>Total Orders</p>
+    </div>
+  </div>
 
-          
-          <div className="count-card completed">
-            <h3>{completedOrders}</h3>
-            <p>Completed</p>
-          </div>
+  {/* PENDING */}
+  <div className="count-card pending">
+    <div className="count-icon pending-icon">
+      <FaClock />
+    </div>
 
-          <div className="count-card cancelled">
-            <h3>{cancelledOrders}</h3>
-            <p>Cancelled</p>
-          </div>
+    <div className="count-info">
+      <h3>{pendingOrders}</h3>
+      <p>Pending</p>
+    </div>
+  </div>
 
-        </div>
+  {/* PROCESSING */}
+  <div className="count-card processing">
+    <div className="count-icon processing-icon">
+      <FaSyncAlt />
+    </div>
 
-        {/* ==========================
-            SEARCH
-        ========================== */}
+    <div className="count-info">
+      <h3>{processingOrders}</h3>
+      <p>Processing</p>
+    </div>
+  </div>
 
-        <div className="orders-toolbar">
-          <div className="orders-search">
-            <FaSearch />
+  {/* COMPLETED */}
+  <div className="count-card completed">
+    <div className="count-icon completed-icon">
+      <FaCheckCircle />
+    </div>
 
-            <input
-              type="text"
-              placeholder="Search Order ID, Customer or Part..."
-              value={search}
-              onChange={(event) =>
-                setSearch(
-                  event.target.value
-                )
-              }
-            />
-          </div>
-        </div>
+    <div className="count-info">
+      <h3>{completedOrders}</h3>
+      <p>Completed</p>
+    </div>
+  </div>
+
+  {/* CANCELLED */}
+  <div className="count-card cancelled">
+    <div className="count-icon cancelled-icon">
+      <FaTimesCircle />
+    </div>
+
+    <div className="count-info">
+      <h3>{cancelledOrders}</h3>
+      <p>Cancelled</p>
+    </div>
+  </div>
+
+</div>
 
         {/* ==========================
             ORDERS

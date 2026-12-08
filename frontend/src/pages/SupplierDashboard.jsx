@@ -109,6 +109,25 @@ const navigate = useNavigate();
       .toLowerCase()
       .replace(/\s+/g, "-");
   };
+  const getProductImage = (product) => {
+  const image =
+    product.image ||
+    product.imageUrl ||
+    product.partImage ||
+    product.images?.[0]?.url ||
+    product.images?.[0] ||
+    null;
+
+  if (!image) return null;
+
+  // Already a full URL
+  if (image.startsWith("http://") || image.startsWith("https://")) {
+    return image;
+  }
+
+  // Load uploaded images from backend
+  return `http://localhost:5000/${image.replace(/^\/+/, "")}`;
+};
 
   return (
    <div className="vendor-dashboard-container">
@@ -371,21 +390,29 @@ const navigate = useNavigate();
                     key={product._id || index}
                   >
                     <div className="low-stock-product-icon">
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width="23"
-    height="23"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="#ffffff"
-    strokeWidth="1.8"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path d="M12 3 3.5 7.5 12 12l8.5-4.5L12 3Z" />
-    <path d="M3.5 7.5V17L12 21l8.5-4V7.5" />
-    <path d="M12 12v9" />
-  </svg>
+  {getProductImage(product) ? (
+    <img
+      src={getProductImage(product)}
+      alt={product.partName || "Spare Part"}
+      className="low-stock-product-image"
+    />
+  ) : (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="23"
+      height="23"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="#ffffff"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M12 3 3.5 7.5 12 12l8.5-4.5L12 3Z" />
+      <path d="M3.5 7.5V17L12 21l8.5-4V7.5" />
+      <path d="M12 12v9" />
+    </svg>
+  )}
 </div>
 
                     <div className="low-stock-product-details">

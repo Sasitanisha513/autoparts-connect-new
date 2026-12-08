@@ -119,52 +119,441 @@ const fetchDashboardData = async () => {
     console.error("Error loading dashboard data:", error);
   }
 };
+
 const exportPDF = () => {
   const doc = new jsPDF();
+  const generatedDate = new Date().toLocaleDateString("en-GB");
 
-  doc.setFontSize(18);
-  doc.text("AutoParts Connect - Reports", 14, 20);
+  const formatMoney = (amount) =>
+    `LKR ${Number(amount || 0).toLocaleString("en-US")}`;
 
-  autoTable(doc, {
-    startY: 30,
-    head: [["Customer", "Status", "Total (LKR)"]],
-    body: recentOrders.map((order) => [
-      order.customerName,
-      order.status,
-      order.totalAmount,
-    ]),
-  });
+  const formatDate = (date) => {
+    if (!date) return "N/A";
 
-  doc.save("Reports.pdf");
-};
-const exportExcel = () => {
-  const worksheet = XLSX.utils.json_to_sheet(
-    recentOrders.map((order) => ({
-      Customer: order.customerName,
-      Status: order.status,
-      Total: order.totalAmount,
-    }))
+    const parsedDate = new Date(date);
+
+    return isNaN(parsedDate.getTime())
+      ? "N/A"
+      : parsedDate.toLocaleDateString("en-GB");
+  };
+
+  const totalUsers =
+    Number(dashboardData.totalCustomers || 0) +
+    Number(dashboardData.totalVendors || 0);
+
+  const completedOrders = recentOrders.filter(
+    (order) => order.status === "Completed"
   );
 
+  const completedRevenue = completedOrders.reduce(
+    (total, order) => total + Number(order.totalAmount || 0),
+    0
+  );
+
+  const statuses = [
+    "Pending",
+    "Processing",
+    "Ready for Pickup",
+    "Completed",
+    "Cancelled",
+  ];
+
+  const statusCounts = statuses.map((status) => {
+    const found = statusSummary.find(
+      (item) => item._id === status
+    );
+
+    return [
+      status,
+      found ? found.count : 0,
+    ];
+  });
+
+  // REPORT HEADER
+  doc.setFillColor(20, 27, 51);
+  doc.rect(0, 0, 210, 38, "F");
+
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(21);
+  doc.setFont("helvetica", "bold");
+  doc.text("AutoParts Connect", 14, 17);
+
+  doc.setFontSize(14);
+  doc.text("Reports & Analytics", 14, 27);
+
+  doc.setFontSize(9);
+  doc.text(`Generated Date: ${generatedDate}`, 145, 27);
+
+  // BUSINESS SUMMARY
+  doc.setTextColor(30, 40, 60);
+  doc.setFontSize(15);
+  doc.setFont("helvetica", "bold");
+  doc.text("1. Business Summary", 14, 51);
+
+  autoTable(doc, {
+    startY: 57,
+    head: [["Metric", "Value"]],
+    body: [
+      ["Total Users", totalUsers.toLocaleString("en-US")],
+      ["Total Parts", Number(dashboardData.totalParts || 0).toLocaleString("en-US")],
+      ["Total Orders", Number(dashboardData.totalOrders || 0).toLocaleString("en-US")],
+      ["Total Revenue", formatMoney(dashboardData.totalRevenue)],
+    ],
+    theme: "grid",
+    headStyles: {
+      fillColor: [245, 158, 11],
+      textColor: [255, 255, 255],
+      fontStyle: "bold",
+    },
+    styles: {
+      fontSize: 10,
+      cellPadding: 4,
+    },
+  });
+
+  // MONTHLY SALES / ORDER ANALYSIS
+  let currentY = doc.lastAutoTable.finalY + 13;
+
+  doc.setFontSize(15);
+  doc.setTextColor(30, 40, 60);
+  doc.text("2. Monthly Sales Analysis", 14, currentY);
+
+  currentY += 7;
+
+  doc.setFontSize(9);
+  doc.setFont("helvetica", "normal");
+  doc.text(
+    "Monthly order trend based on the currently available monthly data.",
+    14,
+    currentY
+  );
+
+  currentY += 5;
+
+  // Add the existing monthly chart to PDF
+  const chartCanvas = document.querySelector(
+    ".report-card canvas"
+  );
+
+  if (chartCanvas) {
+    try {
+      const chartImage = chartCanvas.toDataURL("image/png", 1.0);
+
+      doc.addImage(
+        chartImage,
+        "PNG",
+        14,
+        currentY,
+        180,
+        75
+      );
+
+      currentY += 82;
+    } catch (error) {
+      console.error("Chart image export error:", error);
+    }
+  }
+
+  autoTable(doc, {
+    startY: currentY,
+    head: [["Month", "Number of Orders"]],
+    body: monthlyData.labels.map((month, index) => [
+      month,
+      Number(monthlyData.data[index] || 0),
+    ]),
+    theme: "striped",
+    headStyles: {
+      fillColor: [20, 27, 51],
+      textColor: 255,
+    },
+    styles: {
+      fontSize: 9,
+      cellPadding: 3,
+    },
+  });
+
+  // ORDER STATUS SUMMARY
+  currentY = doc.lastAutoTable.finalY + 13;
+
+  if (currentY > 240) {
+    doc.addPage();
+    currentY = 20;
+  }
+
+  doc.setFontSize(15);
+  doc.setFont("helvetica", "bold");
+  doc.text("3. Order Status Summary", 14, currentY);
+
+  autoTable(doc, {
+    startY: currentY + 6,
+    head: [["Order Status", "Number of Orders"]],
+    body: statusCounts,
+    theme: "grid",
+    headStyles: {
+      fillColor: [245, 158, 11],
+      textColor: 255,
+    },
+    styles: {
+      fontSize: 10,
+      cellPadding: 4,
+    },
+  });
+
+  // DETAILED ORDER REPORT
+  doc.addPage();
+
+  doc.setFontSize(16);
+  doc.setTextColor(30, 40, 60);
+  doc.setFont("helvetica", "bold");
+  doc.text("4. Detailed Order Report", 14, 20);
+
+  autoTable(doc, {
+    startY: 28,
+    head: [[
+      "Order ID",
+      "Customer Name",
+      "Order Date",
+      "Payment Method",
+      "Status",
+      "Total (LKR)",
+    ]],
+    body: recentOrders.map((order) => [
+      String(order._id || "").slice(-6).toUpperCase(),
+      order.customerName || "N/A",
+      formatDate(order.createdAt),
+      order.paymentMethod || "N/A",
+      order.status || "Pending",
+      Number(order.totalAmount || 0).toLocaleString("en-US"),
+    ]),
+    theme: "striped",
+    headStyles: {
+      fillColor: [20, 27, 51],
+      textColor: 255,
+      fontSize: 8,
+    },
+    styles: {
+      fontSize: 7,
+      cellPadding: 3,
+      overflow: "linebreak",
+    },
+    columnStyles: {
+      0: { cellWidth: 20 },
+      1: { cellWidth: 38 },
+      2: { cellWidth: 24 },
+      3: { cellWidth: 27 },
+      4: { cellWidth: 30 },
+      5: { cellWidth: 32 },
+    },
+  });
+
+  // REVENUE SUMMARY
+  currentY = doc.lastAutoTable.finalY + 15;
+
+  if (currentY > 260) {
+    doc.addPage();
+    currentY = 25;
+  }
+
+  doc.setFontSize(15);
+  doc.setTextColor(30, 40, 60);
+  doc.setFont("helvetica", "bold");
+  doc.text("5. Revenue Summary", 14, currentY);
+
+  autoTable(doc, {
+    startY: currentY + 7,
+    head: [["Revenue Description", "Amount"]],
+    body: [
+      ["Revenue from Completed Orders", formatMoney(completedRevenue)],
+      ["Number of Completed Orders", completedOrders.length.toString()],
+    ],
+    theme: "grid",
+    headStyles: {
+      fillColor: [245, 158, 11],
+      textColor: 255,
+    },
+    styles: {
+      fontSize: 10,
+      cellPadding: 4,
+    },
+  });
+
+  // FOOTER ON ALL PAGES
+  const pageCount = doc.internal.getNumberOfPages();
+
+  for (let i = 1; i <= pageCount; i++) {
+    doc.setPage(i);
+
+    doc.setFontSize(8);
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(120, 120, 120);
+
+    doc.text(
+      `AutoParts Connect | Page ${i} of ${pageCount}`,
+      105,
+      290,
+      { align: "center" }
+    );
+  }
+
+  doc.save("AutoParts_Connect_Report.pdf");
+};
+
+
+const exportExcel = () => {
   const workbook = XLSX.utils.book_new();
+
+  const generatedDate = new Date().toLocaleDateString("en-GB");
+
+  const totalUsers =
+    Number(dashboardData.totalCustomers || 0) +
+    Number(dashboardData.totalVendors || 0);
+
+  const completedOrders = recentOrders.filter(
+    (order) => order.status === "Completed"
+  );
+
+  const completedRevenue = completedOrders.reduce(
+    (total, order) =>
+      total + Number(order.totalAmount || 0),
+    0
+  );
+
+  // 1. BUSINESS SUMMARY
+  const summaryData = [
+    ["AutoParts Connect - Reports & Analytics"],
+    ["Generated Date", generatedDate],
+    [],
+    ["Metric", "Value"],
+    ["Total Users", totalUsers],
+    ["Total Parts", dashboardData.totalParts || 0],
+    ["Total Orders", dashboardData.totalOrders || 0],
+    ["Total Revenue (LKR)", dashboardData.totalRevenue || 0],
+  ];
+
+  const summarySheet = XLSX.utils.aoa_to_sheet(summaryData);
+  summarySheet["!cols"] = [{ wch: 30 }, { wch: 25 }];
 
   XLSX.utils.book_append_sheet(
     workbook,
-    worksheet,
-    "Orders"
+    summarySheet,
+    "Business Summary"
   );
 
-  const excelBuffer = XLSX.write(workbook, {
-    bookType: "xlsx",
-    type: "array",
-  });
+  // 2. MONTHLY SALES
+  const monthlySalesData = [
+    ["Monthly Sales Analysis"],
+    ["Year", monthlyData.year || new Date().getFullYear()],
+    [],
+    ["Month", "Sales Revenue (LKR)"],
+    ...monthlyData.labels.map((month, index) => [
+      month,
+      Number(monthlyData.data[index] || 0),
+    ]),
+  ];
 
-  const file = new Blob([excelBuffer], {
-    type: "application/octet-stream",
-  });
+  const monthlySheet = XLSX.utils.aoa_to_sheet(monthlySalesData);
+  monthlySheet["!cols"] = [{ wch: 20 }, { wch: 25 }];
 
-  saveAs(file, "Reports.xlsx");
+  XLSX.utils.book_append_sheet(
+    workbook,
+    monthlySheet,
+    "Monthly Sales"
+  );
+
+  // 3. ORDER STATUS SUMMARY
+  const statuses = [
+    "Pending",
+    "Processing",
+    "Ready for Pickup",
+    "Completed",
+    "Cancelled",
+  ];
+
+  const statusData = [
+    ["Order Status Summary"],
+    [],
+    ["Status", "Number of Orders"],
+    ...statuses.map((status) => {
+      const found = statusSummary.find(
+        (item) => item._id === status
+      );
+
+      return [status, found ? found.count : 0];
+    }),
+  ];
+
+  const statusSheet = XLSX.utils.aoa_to_sheet(statusData);
+  statusSheet["!cols"] = [{ wch: 25 }, { wch: 22 }];
+
+  XLSX.utils.book_append_sheet(
+    workbook,
+    statusSheet,
+    "Order Status"
+  );
+
+  // 4. DETAILED ORDER REPORT
+  const orderData = [
+    [
+      "Order ID",
+      "Customer Name",
+      "Order Date",
+      "Payment Method",
+      "Status",
+      "Total Amount (LKR)",
+    ],
+    ...recentOrders.map((order) => [
+      String(order._id || "").slice(-6).toUpperCase(),
+      order.customerName || "N/A",
+      order.createdAt
+        ? new Date(order.createdAt).toLocaleDateString("en-GB")
+        : "N/A",
+      order.paymentMethod || "N/A",
+      order.status || "Pending",
+      Number(order.totalAmount || 0),
+    ]),
+  ];
+
+  const ordersSheet = XLSX.utils.aoa_to_sheet(orderData);
+  ordersSheet["!cols"] = [
+    { wch: 15 },
+    { wch: 25 },
+    { wch: 18 },
+    { wch: 20 },
+    { wch: 22 },
+    { wch: 23 },
+  ];
+
+  XLSX.utils.book_append_sheet(
+    workbook,
+    ordersSheet,
+    "Detailed Orders"
+  );
+
+  // 5. REVENUE SUMMARY
+  const revenueData = [
+    ["Revenue Summary"],
+    [],
+    ["Description", "Value"],
+    ["Revenue from Completed Orders (LKR)", completedRevenue],
+    ["Number of Completed Orders", completedOrders.length],
+  ];
+
+  const revenueSheet = XLSX.utils.aoa_to_sheet(revenueData);
+  revenueSheet["!cols"] = [{ wch: 42 }, { wch: 25 }];
+
+  XLSX.utils.book_append_sheet(
+    workbook,
+    revenueSheet,
+    "Revenue Summary"
+  );
+
+  // EXPORT EXCEL FILE
+  XLSX.writeFile(
+    workbook,
+    "AutoParts_Connect_Report.xlsx"
+  );
 };
+
 
   return (
 

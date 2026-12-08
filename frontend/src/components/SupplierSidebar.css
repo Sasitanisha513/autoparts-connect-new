@@ -472,3 +472,23 @@
   background: #f9a61a;
   color: #111a30;
 }
+/* Distribute vendor menu items vertically */
+
+.sidebar-menu {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-evenly !important;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 0 !important;
+}
+
+.sidebar-menu li {
+  flex-shrink: 0;
+}
+
+.menu-link {
+  height: 58px !important;
+  min-height: 58px !important;
+}

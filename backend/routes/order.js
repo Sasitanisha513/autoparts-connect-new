@@ -544,12 +544,14 @@ router.put(
 
       // Find the selected product inside the order
       const orderItem = order.items.id(itemId);
+      
 
       if (!orderItem) {
         return res.status(404).json({
           message: "Product item not found in this order.",
         });
       }
+     const oldStatus = orderItem.status;
 
       // Vendor can update only their own product
       if (
@@ -561,15 +563,56 @@ router.put(
         });
       }
 
-      // Do not change a completed or cancelled item
-      if (
-        ["Completed", "Cancelled"].includes(orderItem.status) &&
-        orderItem.status !== newStatus
-      ) {
-        return res.status(400).json({
-          message: "Completed or cancelled items cannot be changed.",
-        });
-      }
+      // Vendors cannot change completed or cancelled items.
+// Admin can change completed items.
+if (
+  req.user.role === "vendor" &&
+  ["Completed", "Cancelled"].includes(orderItem.status) &&
+  orderItem.status !== newStatus
+) {
+  return res.status(400).json({
+    message: "Completed or cancelled items cannot be changed.",
+  });
+}
+
+// Admin cannot change cancelled items
+if (
+  req.user.role === "admin" &&
+  orderItem.status === "Cancelled" &&
+  newStatus !== "Cancelled"
+) {
+  return res.status(400).json({
+    message: "Cancelled items cannot be changed.",
+  });
+}
+
+// =====================================
+// ADMIN ONLY - RESTOCK COMPLETED ITEMS
+// =====================================
+
+if (
+  req.user.role === "admin" &&
+  oldStatus === "Completed" &&
+  newStatus !== "Completed" &&
+  orderItem.stockDeducted === true
+) {
+  const part = await Part.findById(orderItem.productId);
+
+  if (!part) {
+    return res.status(404).json({
+      message: "Product not found in inventory.",
+    });
+  }
+
+  part.stock =
+    Number(part.stock) + Number(orderItem.quantity);
+
+  part.availability = part.stock > 0;
+
+  await part.save();
+
+  orderItem.stockDeducted = false;
+}
 
       // Check PayHere payment before completing
       if (
@@ -610,8 +653,6 @@ router.put(
 
         orderItem.stockDeducted = true;
       }
-
-      const oldStatus = orderItem.status;
 
       // Update only selected product status
       orderItem.status = newStatus;
@@ -661,143 +702,226 @@ router.put(
 
 
 
+
 // ==========================
-// Update Order Status
+// Update Order Status - ADMIN ONLY
 // ==========================
 
-router.put("/:id", async (req, res) => {
-  try {
-    const existingOrder = await Order.findById(req.params.id);
+router.put(
+  "/:id",
+  verifyToken,
+  verifyAdmin,
+  async (req, res) => {
+    try {
+      const existingOrder = await Order.findById(req.params.id);
 
-    if (!existingOrder) {
-      return res.status(404).json({
-        message: "Order not found",
-      });
-    }
-
-    const oldStatus = existingOrder.status;
-    const newStatus = req.body.status;
-
-    const validStatuses = [
-      "Pending",
-      "Processing",
-      "Ready for Pickup",
-      "Completed",
-      "Cancelled",
-    ];
-
-    if (!validStatuses.includes(newStatus)) {
-      return res.status(400).json({
-        message: "Invalid order status.",
-      });
-    }
-
-    // Check online payment before completing the order
-    if (
-      newStatus === "Completed" &&
-      existingOrder.paymentMethod === "payhere" &&
-      existingOrder.paymentStatus !== "Paid"
-    ) {
-      return res.status(400).json({
-        message: "Online payment must be completed before completing this order.",
-      });
-    }
-
-    // Deduct stock only for items that have not been deducted before
-    if (newStatus === "Completed") {
-
-      const itemsToDeduct = existingOrder.stockDeducted
-        ? []
-        : existingOrder.items.filter(
-            (item) => !item.stockDeducted
-          );
-
-      // Group quantities by product ID
-      const productQuantities = new Map();
-
-      for (const item of itemsToDeduct) {
-        const productId = item.productId.toString();
-
-        const currentQuantity =
-          productQuantities.get(productId) || 0;
-
-        productQuantities.set(
-          productId,
-          currentQuantity + Number(item.quantity)
-        );
-      }
-
-      // Check all required stock before deduction
-      const partsToUpdate = [];
-
-      for (const [productId, quantity] of productQuantities) {
-        const part = await Part.findById(productId);
-
-        if (!part) {
-          return res.status(404).json({
-            message: "A product in this order could not be found.",
-          });
-        }
-
-        if (Number(part.stock) < quantity) {
-          return res.status(400).json({
-            message: `Insufficient stock for ${part.partName}. Available stock: ${part.stock}`,
-          });
-        }
-
-        partsToUpdate.push({
-          part,
-          quantity,
+      if (!existingOrder) {
+        return res.status(404).json({
+          message: "Order not found",
         });
       }
 
-      // Deduct stock
-      for (const item of partsToUpdate) {
-        item.part.stock =
-          Number(item.part.stock) - item.quantity;
+      const oldStatus = existingOrder.status;
+      const newStatus = req.body.status;
 
-        item.part.availability = item.part.stock > 0;
+      const validStatuses = [
+        "Pending",
+        "Processing",
+        "Ready for Pickup",
+        "Completed",
+        "Cancelled",
+      ];
 
-        await item.part.save();
+      if (!validStatuses.includes(newStatus)) {
+        return res.status(400).json({
+          message: "Invalid order status.",
+        });
       }
 
-      // Mark each deducted item
-      for (const item of itemsToDeduct) {
-        item.stockDeducted = true;
+      // Check online payment before completing
+      if (
+        newStatus === "Completed" &&
+        existingOrder.paymentMethod === "payhere" &&
+        existingOrder.paymentStatus !== "Paid"
+      ) {
+        return res.status(400).json({
+          message:
+            "Online payment must be completed before completing this order.",
+        });
       }
 
-      // Keep order-level stock status synchronized
-      existingOrder.stockDeducted =
-        existingOrder.items.length > 0 &&
-        existingOrder.items.every(
+      // No stock changes if status is not changing
+      if (oldStatus === newStatus) {
+        return res.status(200).json({
+          message: "Order status is already up to date.",
+          order: existingOrder,
+        });
+      }
+
+      // =================================
+      // RESTOCK WHEN ADMIN CHANGES
+      // A COMPLETED ORDER TO ANOTHER STATUS
+      // =================================
+
+      if (
+        oldStatus === "Completed" &&
+        newStatus !== "Completed"
+      ) {
+        const itemsToRestock = existingOrder.items.filter(
           (item) => item.stockDeducted === true
         );
-    }
 
-    // Update overall order status
-    existingOrder.status = newStatus;
+        // Group quantities by product ID
+        const productQuantities = new Map();
 
-    await existingOrder.save();
+        for (const item of itemsToRestock) {
+          if (!item.productId) {
+            return res.status(400).json({
+              message: "A product ID is missing in this order.",
+            });
+          }
 
-    // Send email only when status changes
-    if (oldStatus !== newStatus) {
+          const productId = item.productId.toString();
+
+          const currentQuantity =
+            productQuantities.get(productId) || 0;
+
+          productQuantities.set(
+            productId,
+            currentQuantity + Number(item.quantity)
+          );
+        }
+
+        // Find all products before updating stock
+        const partsToRestock = [];
+
+        for (const [productId, quantity] of productQuantities) {
+          const part = await Part.findById(productId);
+
+          if (!part) {
+            return res.status(404).json({
+              message: "A product in this order could not be found.",
+            });
+          }
+
+          partsToRestock.push({
+            part,
+            quantity,
+          });
+        }
+
+        // Add stock back
+        for (const item of partsToRestock) {
+          item.part.stock =
+            Number(item.part.stock) + item.quantity;
+
+          item.part.availability = item.part.stock > 0;
+
+          await item.part.save();
+        }
+
+        // Reset stock deduction flags
+        for (const item of itemsToRestock) {
+          item.stockDeducted = false;
+        }
+
+        existingOrder.stockDeducted = false;
+      }
+
+      // =================================
+      // DEDUCT STOCK WHEN ADMIN COMPLETES
+      // =================================
+
+      if (newStatus === "Completed") {
+        const itemsToDeduct = existingOrder.items.filter(
+          (item) => !item.stockDeducted
+        );
+
+        // Group quantities by product ID
+        const productQuantities = new Map();
+
+        for (const item of itemsToDeduct) {
+          const productId = item.productId.toString();
+
+          const currentQuantity =
+            productQuantities.get(productId) || 0;
+
+          productQuantities.set(
+            productId,
+            currentQuantity + Number(item.quantity)
+          );
+        }
+
+        // Check all required stock before deduction
+        const partsToUpdate = [];
+
+        for (const [productId, quantity] of productQuantities) {
+          const part = await Part.findById(productId);
+
+          if (!part) {
+            return res.status(404).json({
+              message: "A product in this order could not be found.",
+            });
+          }
+
+          if (Number(part.stock) < quantity) {
+            return res.status(400).json({
+              message: `Insufficient stock for ${part.partName}. Available stock: ${part.stock}`,
+            });
+          }
+
+          partsToUpdate.push({
+            part,
+            quantity,
+          });
+        }
+
+        // Deduct stock
+        for (const item of partsToUpdate) {
+          item.part.stock =
+            Number(item.part.stock) - item.quantity;
+
+          item.part.availability = item.part.stock > 0;
+
+          await item.part.save();
+        }
+
+        // Mark items as deducted
+        for (const item of itemsToDeduct) {
+          item.stockDeducted = true;
+        }
+
+        existingOrder.stockDeducted =
+          existingOrder.items.length > 0 &&
+          existingOrder.items.every(
+            (item) => item.stockDeducted === true
+          );
+      }
+
+      // Update order status
+      existingOrder.status = newStatus;
+
+      await existingOrder.save();
+
+      // Send email only when status changes
       await notifyCustomer(existingOrder, newStatus);
+
+      return res.status(200).json({
+        message: "Order updated successfully.",
+        order: existingOrder,
+      });
+
+    } catch (error) {
+      console.error("Update order status error:", error);
+
+      return res.status(500).json({
+        message: "Failed to update order status.",
+        error: error.message,
+      });
     }
-
-    return res.status(200).json({
-      message: "Order updated successfully",
-      order: existingOrder,
-    });
-
-  } catch (error) {
-    console.error("Update order status error:", error);
-
-    return res.status(500).json({
-      message: "Failed to update order status.",
-      error: error.message,
-    });
   }
-});
+);
+
 
 
 // ==========================
@@ -846,32 +970,104 @@ await notifyCustomer(order, "Cancelled");
 
 });
 
-// ==========================
-// Delete Order
-// ==========================
-router.delete("/:id", async (req, res) => {
-  try {
+// Delete Vendor's Own Order Items Only
+router.delete(
+  "/:id/vendor-items",
+  verifyToken,
+  verifyVendor,
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+      const vendorId = req.user.id;
 
-    const order = await Order.findByIdAndDelete(req.params.id);
+console.log("DELETE REQUEST RECEIVED");
+console.log("Logged-in Vendor ID:", vendorId);
+console.log("Order ID:", id);
 
-    if (!order) {
-      return res.status(404).json({
-        message: "Order not found",
+const order = await Order.findById(id);
+
+console.log("Order Found:", !!order);
+
+if (order) {
+  console.log(
+    "Order Items:",
+    order.items.map((item) => ({
+      partName: item.partName,
+      vendorId: item.vendorId?.toString(),
+      status: item.status,
+    }))
+  );
+}
+
+      if (!order) {
+        return res.status(404).json({
+          message: "Order not found",
+        });
+      }
+
+      // Get only this vendor's items
+      const vendorItems = order.items.filter(
+        (item) => item.vendorId?.toString() === vendorId.toString()
+      );
+
+      if (vendorItems.length === 0) {
+        return res.status(404).json({
+          message: "No order items found for this vendor",
+        });
+      }
+
+      // Prevent deleting completed or stock-deducted items
+      const cannotDelete = vendorItems.some(
+        (item) =>
+          item.stockDeducted ||
+          item.status === "Completed"
+      );
+
+      if (cannotDelete) {
+        return res.status(400).json({
+          message: "Completed orders cannot be deleted",
+        });
+      }
+
+      // Keep other vendors' items
+      order.items = order.items.filter(
+        (item) => item.vendorId?.toString() !== vendorId.toString()
+      );
+
+      // Delete the whole order only if no items remain
+      if (order.items.length === 0) {
+        await Order.findByIdAndDelete(id);
+
+        return res.status(200).json({
+          message: "Your vendor order deleted successfully",
+        });
+      }
+
+      // Recalculate total using remaining items
+      const itemsTotal = order.items.reduce(
+        (total, item) => total + item.price * item.quantity,
+        0
+      );
+
+      order.totalAmount = itemsTotal + Number(order.shippingFee || 0);
+
+      await order.save();
+
+      res.status(200).json({
+        message: "Your vendor order deleted successfully",
+        order,
+      });
+
+    } catch (error) {
+      console.error("Vendor order delete error:", error);
+
+      res.status(500).json({
+        message: "Failed to delete vendor order",
+        error: error.message,
       });
     }
-
-    res.status(200).json({
-      message: "Order deleted successfully",
-    });
-
-  } catch (error) {
-
-    res.status(500).json({
-      error: error.message,
-    });
-
   }
-});
+);
 
 // ==========================
 // Vendor Monthly Report
